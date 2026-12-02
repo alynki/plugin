@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
   "manifestVersion": "1.19",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "id": "ab686a7d-d752-4810-98ab-9c5db5024be5",
   "developer": {
     "name": "Alynki",
@@ -14,8 +14,8 @@
     "full": "Alynki"
   },
   "description": {
-    "short": "Your organisation's governed context and workflows, in Copilot.",
-    "full": "Alynki is the business context layer: a governed tree of obligations, product and team context, and the definition of each kind of work, with workflows of steps and checks that validate the work against what it inherited. This agent reads and works that tree on behalf of the signed-in person, with exactly the access that person has in Alynki."
+    "short": "Your organisation's governed context and workflows, in Microsoft Copilot.",
+    "full": "Alynki is one of the agents for Microsoft Copilot. It brings your organisation's governed context into Copilot: a tree of obligations, product and team context, and the definition of each kind of work, with workflows of steps and checks that validate the work against what it inherited. It acts for the signed-in person, with exactly the access that person has in Alynki.\n\n**Features:** load your governed context; list nodes, workflows, runs and checks; read a run's record and why it was decided; create runs and work them step by step; create or change nodes. Copilot asks you to confirm each change.\n\n**Who it is for:** people in organisations that use Alynki, and the admins who direct work there.\n\n**Value:** people and agents inherit what the work requires and the rules that govern it, and the work is checked at every step.\n\n**Requirements and limits:** requires an active Alynki account on your organisation's tenant; sign in with it when prompted. You see only what that account is granted. Working a whole run needs a Microsoft 365 Copilot licence. It does not work without an Alynki account.\n\n**Try:** \"List my nodes in Alynki.\"\n\n[Sign up](https://alynki.com) · [Get started](https://alynki.com/docs/) · [Help](https://alynki.com/docs/) · [Contact](https://alynki.com/contact/) · [Email](mailto:info@alynki.com)"
   },
   "icons": {
     "color": "color.png",
