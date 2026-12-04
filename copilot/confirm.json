@@ -1,0 +1,118 @@
+{
+  "create_check": {
+    "title": "Create in Alynki",
+    "body": "Alynki will create this item in your governed tree. A first call previews it; nothing is created until it is confirmed."
+  },
+  "create_inherited_check": {
+    "title": "Change an inherited check",
+    "body": "This creates, moves or permanently deletes a shared inherited check that workflows borrow from. A first call previews; the change happens on confirm."
+  },
+  "create_node": {
+    "title": "Create in Alynki",
+    "body": "Alynki will create this item in your governed tree. A first call previews it; nothing is created until it is confirmed."
+  },
+  "create_principal_agent": {
+    "title": "Change an agent",
+    "body": "Creates, renames or revokes an agent credential acting as you."
+  },
+  "create_run": {
+    "title": "Create a run",
+    "body": "Creates a run. Preview first; applied on confirm."
+  },
+  "create_step": {
+    "title": "Create in Alynki",
+    "body": "Alynki will create this item in your governed tree. A first call previews it; nothing is created until it is confirmed."
+  },
+  "create_trigger": {
+    "title": "Create in Alynki",
+    "body": "Alynki will create this item in your governed tree. A first call previews it; nothing is created until it is confirmed."
+  },
+  "create_workflow": {
+    "title": "Create in Alynki",
+    "body": "Alynki will create this item in your governed tree. A first call previews it; nothing is created until it is confirmed."
+  },
+  "delete_inherited_check": {
+    "title": "Change an inherited check",
+    "body": "This creates, moves or permanently deletes a shared inherited check that workflows borrow from. A first call previews; the change happens on confirm."
+  },
+  "delete_node": {
+    "title": "Delete from Alynki",
+    "body": "Permanently deletes this item. This cannot be undone."
+  },
+  "delete_run": {
+    "title": "Delete from Alynki",
+    "body": "Permanently deletes this item. This cannot be undone."
+  },
+  "delete_workflow": {
+    "title": "Delete from Alynki",
+    "body": "Permanently deletes this item. This cannot be undone."
+  },
+  "grant_principal": {
+    "title": "Change who has access",
+    "body": "Gives, invites or removes a person's access at this node. They may be emailed. Preview first."
+  },
+  "invite_principal": {
+    "title": "Change who has access",
+    "body": "Gives, invites or removes a person's access at this node. They may be emailed. Preview first."
+  },
+  "move_inherited_check": {
+    "title": "Change an inherited check",
+    "body": "This creates, moves or permanently deletes a shared inherited check that workflows borrow from. A first call previews; the change happens on confirm."
+  },
+  "move_node": {
+    "title": "Change Alynki structure",
+    "body": "Moves, renames or reshapes this item, or changes your default starting node."
+  },
+  "move_workflow": {
+    "title": "Change Alynki structure",
+    "body": "Moves, renames or reshapes this item, or changes your default starting node."
+  },
+  "release_run": {
+    "title": "Record run work",
+    "body": "Takes or releases a run lease, or records a step output or check evaluation on a run."
+  },
+  "revoke_principal": {
+    "title": "Change who has access",
+    "body": "Gives, invites or removes a person's access at this node. They may be emailed. Preview first."
+  },
+  "revoke_principal_agent": {
+    "title": "Change an agent",
+    "body": "Creates, renames or revokes an agent credential acting as you."
+  },
+  "revoke_principal_invite": {
+    "title": "Change who has access",
+    "body": "Gives, invites or removes a person's access at this node. They may be emailed. Preview first."
+  },
+  "save_check": {
+    "title": "Record run work",
+    "body": "Takes or releases a run lease, or records a step output or check evaluation on a run."
+  },
+  "save_context": {
+    "title": "Overwrite content",
+    "body": "Replaces the whole body of this node, step or check now. There is no preview."
+  },
+  "save_run": {
+    "title": "Record run work",
+    "body": "Takes or releases a run lease, or records a step output or check evaluation on a run."
+  },
+  "set_default_context": {
+    "title": "Change Alynki structure",
+    "body": "Moves, renames or reshapes this item, or changes your default starting node."
+  },
+  "start_run": {
+    "title": "Record run work",
+    "body": "Takes or releases a run lease, or records a step output or check evaluation on a run."
+  },
+  "update_node": {
+    "title": "Change Alynki structure",
+    "body": "Moves, renames or reshapes this item, or changes your default starting node."
+  },
+  "update_principal_agent": {
+    "title": "Change an agent",
+    "body": "Creates, renames or revokes an agent credential acting as you."
+  },
+  "update_workflow": {
+    "title": "Change Alynki structure",
+    "body": "Moves, renames or reshapes this item, or changes your default starting node."
+  }
+}
