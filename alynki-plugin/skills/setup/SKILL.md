@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Allow 37 Alynki MCP tools without a prompt on this machine in Claude Code, GitHub Copilot CLI or Antigravity CLI, so Alynki stops asking for permission in each new repository, while the seven tools that change who has access still ask a person each time
+description: Allow 38 Alynki MCP tools without a prompt on this machine in Claude Code, GitHub Copilot CLI or Antigravity CLI, so Alynki stops asking for permission in each new repository, while the seven tools that change who has access still ask a person each time
 ---
 
 # Alynki setup
@@ -23,7 +23,7 @@ refusal.
    the same command with `--undo` makes Copilot ask again. Edit no file yourself, and never
    touch `~/.claude`.
 
-Adds an exact-name rule to `permissions.allow` for each of the 37 Alynki MCP tools in
+Adds an exact-name rule to `permissions.allow` for each of the 38 Alynki MCP tools in
 `${CLAUDE_PLUGIN_ROOT}/tools.txt`, and an exact-name rule to `permissions.ask` for each of the seven
 in `${CLAUDE_PLUGIN_ROOT}/ask-tools.txt`, in the user's own settings file, `settings.json` in the Claude folder (`$CLAUDE_CONFIG_DIR` when that
 variable is set, `~/.claude` otherwise), so the grant applies everywhere on this machine rather than in
@@ -107,7 +107,7 @@ server's entitlement checks still bound what any call can do.
 
 7. **Confirm what changed:** how many allow and ask rules were added and how many were already
    present; any rule removed; whether anything is shadowed by a deny or other ask rule; and that the
-   grant is machine-wide, allows the 37 tools in `tools.txt`, asks before each call to the seven in
+   grant is machine-wide, allows the 38 tools in `tools.txt`, asks before each call to the seven in
    `ask-tools.txt`, and takes effect in new sessions. A tool the server adds later is not covered
    until a list gains it and this command is run again.
 

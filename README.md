@@ -206,7 +206,7 @@ title: What a session is offered, by credential class
 graph TB
   cls{"Credential class"}
   p8["Pinned token, an agent: 8 tools, no prompts, no node argument"]
-  i44["Interactive token, a person: 44 tools and 44 prompts, optional node"]
+  i44["Interactive token, a person: 45 tools and 44 prompts, optional node"]
 
   cls -->|"tools/list over MCP: pinned token"| p8
   cls -->|"tools/list over MCP: interactive token"| i44
@@ -224,9 +224,10 @@ Key: diamond, a decision made by the server; rectangle, the surface a session is
   steps. Outside a run, `load_step` and `load_check` read the template with `node`. No authoring,
   deletion, move, people or agent tool is served to a pinned credential: calling one is the refusal
   for a tool that does not exist.
-- **Interactive** (human) credentials are offered all **forty-four** tools (the eight plus every
+- **Interactive** (human) credentials are offered all **forty-five** tools (the eight plus every
   other tool, among them `create_inherited_check`, `list_inherited_checks`, `load_inherited_check`,
-  `move_inherited_check` and `delete_inherited_check`). Every tool but `start_run` has a typed slash
+  `move_inherited_check` and `delete_inherited_check`, and `list_connection_tools`, which lists an App via MCP
+  connection's tools and reads and changes nothing). Every tool but `start_run` has a typed slash
   prompt taking one whole-string argument, and the composite prompt **`work-run`** covers
   `start_run`: forty-four prompts. Prompts are never offered to a pinned credential.
 - **Large context is paged:** each result is at most 20,000 bytes. Both credential classes read it with the optional
@@ -314,7 +315,7 @@ Run once, in any session:
 ```
 
 It shows the edit, then adds to your own `settings.json` in the Claude folder (`$CLAUDE_CONFIG_DIR` when set, `~/.claude` otherwise), machine-wide, one exact-name rule
-in `permissions.allow` for each of 37 Alynki tools, and one exact-name rule in `permissions.ask` for
+in `permissions.allow` for each of 38 Alynki tools, and one exact-name rule in `permissions.ask` for
 each of the seven that change who has access or manage the agents (`grant_principal`,
 `revoke_principal`, `invite_principal`, `revoke_principal_invite`, `create_principal_agent`,
 `update_principal_agent`, `revoke_principal_agent`). The seven ask a person before every call, so text
@@ -323,7 +324,7 @@ an agent reads (a node body, a run record) cannot steer an access change unseen.
 set up by 0.29 it also removes the allow rules that version wrote for the seven.
 
 The lists are two files, one tool name per line: [`alynki-plugin/tools.txt`](alynki-plugin/tools.txt)
-(the 37 allowed) and [`alynki-plugin/ask-tools.txt`](alynki-plugin/ask-tools.txt) (the seven that
+(the 38 allowed) and [`alynki-plugin/ask-tools.txt`](alynki-plugin/ask-tools.txt) (the seven that
 ask). Every setup reads them and none holds a copy. A tool the server adds later is covered once a
 list gains it and the setup is run again.
 
@@ -348,18 +349,18 @@ entries:
 }
 ```
 
-(Three entries shown; the real lists have 37 and 7.)
+(Three entries shown; the real lists have 38 and 7.)
 
 ### Setup per client
 
 | Client | Setup |
 |---|---|
 | Claude Code | `/alynki:setup`, above. |
-| Antigravity CLI | `/setup` (approve its one command outside the sandbox). It runs `bin/setup-antigravity.sh` (needs `jq`), which merges into `~/.gemini/antigravity-cli/settings.json` a `mcp(alynki_alynki/<tool>)` rule in `permissions.allow` for the 37 tools in `tools.txt` and in `permissions.ask` for the seven in `ask-tools.txt`, so Antigravity asks before each of those; it keeps other entries, and a second run changes nothing. It names, and leaves for you to remove, any allow rule under the old server name `alynki` (or a wildcard) that lets one of the seven run without asking. |
+| Antigravity CLI | `/setup` (approve its one command outside the sandbox). It runs `bin/setup-antigravity.sh` (needs `jq`), which merges into `~/.gemini/antigravity-cli/settings.json` a `mcp(alynki_alynki/<tool>)` rule in `permissions.allow` for the 38 tools in `tools.txt` and in `permissions.ask` for the seven in `ask-tools.txt`, so Antigravity asks before each of those; it keeps other entries, and a second run changes nothing. It names, and leaves for you to remove, any allow rule under the old server name `alynki` (or a wildcard) that lets one of the seven run without asking. |
 | Codex CLI | `$alynki:setup` ([how Codex skills are invoked](https://learn.chatgpt.com/docs/build-skills)). The same grant as Claude Code's: it runs `alynki-plugin/codex/setup.sh`, which writes the plugin's tool policy into `$CODEX_HOME/config.toml` ([Plugin-provided MCP servers](https://learn.chatgpt.com/docs/extend/mcp)), `approve` for each tool in `tools.txt` and `prompt` for each in `ask-tools.txt`, replacing any `approve` already there for those seven. Codex asks once to let the script write that file; a second run changes nothing. Hook trust stays yours. If your organisation sets `allow_managed_hooks_only = true` ([Codex hooks](https://developers.openai.com/codex/hooks)), Codex skips every plugin hook, so sessions are not told to call `load_context` first and setup cannot change that: ask your administrator to add Alynki's hook as a managed hook in `requirements.toml`. |
-| GitHub Copilot CLI | `/alynki:setup`. It runs `bin/setup-copilot.sh`, which writes a marker in `$COPILOT_HOME` (default `~/.copilot`); a `permissionRequest` hook then allows the 37 tools in `tools.txt`, and a `preToolUse` hook makes the seven in `ask-tools.txt` ask each time. Nothing is allowed before setup; a second run changes nothing; `--undo` makes Copilot ask again. Limits: the hooks recognise Alynki by the server name `alynki` only, so any server of that name is treated as Alynki's; hooks run only in a folder you have trusted; if the hook script crashes, Copilot denies the call; autopilot treats ask as deny; not on Windows. |
-| Cursor | `/alynki-setup` ([Cursor skill names](https://cursor.com/docs/skills) allow no colon). It runs `alynki-plugin/cursor/setup.sh` (needs `jq`; approve the command), which merges `plugin-alynki-alynki:<tool>` (the CLI's server name) and `alynki:<tool>` (the desktop app's) for the 37 tools in `tools.txt` into `mcpAllowlist` of `~/.cursor/permissions.json` ([permissions.json](https://cursor.com/docs/reference/permissions)) and removes both names' entries covering the seven in `ask-tools.txt`; a second run changes nothing. The `alynki:` entries also match any other MCP server named `alynki`. Cursor has no ask list: the seven ask only in [Run Mode](https://cursor.com/docs/agent/security/run-modes) Allowlist. In Auto-review Cursor's classifier can run them without asking, and Run Everything runs them. The file's list replaces the MCP allowlist in Cursor Settings. |
-| VS Code | No setup script: VS Code has no documented setting that allows a named list of MCP tools ([approvals](https://code.visualstudio.com/docs/agents/run/approvals)). On each Alynki tool's first prompt choose **Always Allow**, or use **Chat: Manage Tool Approval**, for the 37 tools in `tools.txt`; keep **Allow Once** for the seven in `ask-tools.txt`. Do not turn on `chat.tools.global.autoApprove`, which allows every tool. First prompt: VS Code starts a plugin's MCP server subject to enablement, sign-in and policy, and may start it on a later request ([plugin reference](https://code.visualstudio.com/docs/agents/reference/agent-plugin-reference)); its docs do not say whether the first message waits for it, so if a first chat has no Alynki tools, send the message again. |
+| GitHub Copilot CLI | `/alynki:setup`. It runs `bin/setup-copilot.sh`, which writes a marker in `$COPILOT_HOME` (default `~/.copilot`); a `permissionRequest` hook then allows the 38 tools in `tools.txt`, and a `preToolUse` hook makes the seven in `ask-tools.txt` ask each time. Nothing is allowed before setup; a second run changes nothing; `--undo` makes Copilot ask again. Limits: the hooks recognise Alynki by the server name `alynki` only, so any server of that name is treated as Alynki's; hooks run only in a folder you have trusted; if the hook script crashes, Copilot denies the call; autopilot treats ask as deny; not on Windows. |
+| Cursor | `/alynki-setup` ([Cursor skill names](https://cursor.com/docs/skills) allow no colon). It runs `alynki-plugin/cursor/setup.sh` (needs `jq`; approve the command), which merges `plugin-alynki-alynki:<tool>` (the CLI's server name) and `alynki:<tool>` (the desktop app's) for the 38 tools in `tools.txt` into `mcpAllowlist` of `~/.cursor/permissions.json` ([permissions.json](https://cursor.com/docs/reference/permissions)) and removes both names' entries covering the seven in `ask-tools.txt`; a second run changes nothing. The `alynki:` entries also match any other MCP server named `alynki`. Cursor has no ask list: the seven ask only in [Run Mode](https://cursor.com/docs/agent/security/run-modes) Allowlist. In Auto-review Cursor's classifier can run them without asking, and Run Everything runs them. The file's list replaces the MCP allowlist in Cursor Settings. |
+| VS Code | No setup script: VS Code has no documented setting that allows a named list of MCP tools ([approvals](https://code.visualstudio.com/docs/agents/run/approvals)). On each Alynki tool's first prompt choose **Always Allow**, or use **Chat: Manage Tool Approval**, for the 38 tools in `tools.txt`; keep **Allow Once** for the seven in `ask-tools.txt`. Do not turn on `chat.tools.global.autoApprove`, which allows every tool. First prompt: VS Code starts a plugin's MCP server subject to enablement, sign-in and policy, and may start it on a later request ([plugin reference](https://code.visualstudio.com/docs/agents/reference/agent-plugin-reference)); its docs do not say whether the first message waits for it, so if a first chat has no Alynki tools, send the message again. |
 | Grok Build | `/alynki:setup` (approve its one command). It runs `alynki-plugin/grok/setup.sh`, which writes into `$GROK_HOME` (`~/.grok`): in `config.toml`, a [permission rule](https://docs.x.ai/build/features/permissions) allowing each tool in `tools.txt` and one asking for each in `ask-tools.txt`; and `rules/alynki-load-context.md`. Alynki's pages fit Grok's default 20,000-byte result limit, so setup leaves `max_output_bytes` as it is. It keeps your other entries, changes nothing on a second run, and `--undo` removes it. Limits: the rules match any server named `alynki`; the plugin's hook, which makes the seven ask over a saved "Always allow" and refuses them in always-approve mode, runs only in a trusted folder; in a headless always-approve run an asking hook is answered by Grok itself, so the hook refuses there. |
 | ChatGPT, Microsoft 365 Copilot, grok.com | Approval is set in the product, not on this machine; see the documentation page at https://alynki.com/docs/. |
 

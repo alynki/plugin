@@ -110,11 +110,12 @@ ok "the README says the trail comes again with start_run or load_run" grep -qF '
 ok "the README names no address argument (the tools say node)" absent "no address argument|optional address|check.s address|workflow.s address" README.md
 ok "the standard plugin's version is at least 0.26.0, the release of the node rename" version_at_least "$STD" 0.26.0
 
-# The five inherited-check tools (alynki/alynki#2829): named in the README, counted as 44 tools and 44 prompts.
+# The five inherited-check tools (alynki/alynki#2829): named in the README, counted as 45 tools and 44 prompts (list_connection_tools, alynki/alynki#4037).
 ok "the standard plugin's version is at least 0.27.0, the release of the five inherited-check tools" version_at_least "$STD" 0.27.0
 ok "the README names the five inherited-check tools" in_readme_all create_inherited_check list_inherited_checks load_inherited_check move_inherited_check delete_inherited_check
 ok "the README carries no stale interactive count (thirty-nine)" absent_word thirty-nine README.md
-ok "the README counts forty-four interactive tools and prompts" grep -qF 'all **forty-four** tools' README.md
+ok "the README counts forty-five interactive tools and forty-four prompts" bash -c "grep -qF 'all **forty-five** tools' README.md && grep -qF '\`start_run\`: forty-four prompts.' README.md && grep -qF 'a person: 45 tools and 44 prompts' README.md"
+ok "the README carries no stale interactive count (forty-four tools)" absent 'all \*\*forty-four\*\* tools|a person: 44 tools' README.md
 
 # The sealed variant is removed (alynki/alynki#3262). The words are assembled from parts so this script never names what it asserts is gone.
 S=seal
@@ -175,9 +176,9 @@ ok "the README says each step output and check evaluation is saved with a reason
 HOOKS=alynki-plugin/hooks/hooks.json
 # The hook text now lives in hooks/load-first.md; the pins are the hashes of what `session-start.sh claude` prints. They changed once since #3148,
 # for the permission hint (alynki/alynki#3582), which the founder asked for, and for the one hint naming every client's setup (alynki/alynki#3680;
-# the founder's approval of that text is alynki/alynki#3705).
-SESSION_START_SHA256=b4e3f75659a15c21027207ab1d0fb72a97d3b42670c5103808b4e8f0155e3fde
-SUBAGENT_START_SHA256=d811e9215b561d418ef6e686fd78d97d10fa0d2338c8007dcf2346aab30403b5
+# the founder's approval of that text is alynki/alynki#3705), and for the allowed count 37 to 38 (list_connection_tools, alynki/alynki#4037).
+SESSION_START_SHA256=79e3433d59700db7defa8b4c6b74e604eac50d11c8be0e5f7d63d2e88f53f0a2
+SUBAGENT_START_SHA256=9b6fa7ddf1c36d9ef705e3d5d1671019faf2f0761dddd37b0556f81f0fdf57fb
 sha_of() { { sha256sum "$1" 2>/dev/null || shasum -a 256 "$1"; } | cut -d' ' -f1; }
 # shellcheck disable=SC2016 # ${CLAUDE_PLUGIN_ROOT} is literal text in the hook command
 hook_commands_use_plugin_root() {
@@ -328,7 +329,7 @@ CODEXSET=alynki-plugin/codex/setup.sh
 SEVEN_ASK="create_principal_agent grant_principal invite_principal revoke_principal revoke_principal_agent revoke_principal_invite update_principal_agent"
 codex_manifest_names_its_skill() { [ "$(jq -r .skills "$CODEX")" = ./alynki-plugin/codex/skills/ ] && grep -qx 'name: setup' alynki-plugin/codex/skills/setup/SKILL.md && grep -qF 'setup.sh' alynki-plugin/codex/skills/setup/SKILL.md; }
 # A temporary CODEX_HOME with other settings, a server default of approve and an allow rule on one of the seven:
-# the 37 are approve, the seven prompt, the default is gone, the rest is kept, and a second run is byte-identical.
+# the 38 are approve, the seven prompt, the default is gone, the rest is kept, and a second run is byte-identical.
 codex_mode() { awk -v h="[plugins.\"alynki@alynki-marketplace\".mcp_servers.alynki.tools.$2]" '$0 == h { getline; print; exit }' "$1"; }
 codex_setup_idempotent() {
   local h f t ok=1 p='plugins."alynki@alynki-marketplace"'
@@ -336,7 +337,7 @@ codex_setup_idempotent() {
   f=$h/config.toml
   printf 'model = "m"\n[%s]\nenabled = true\n[%s.mcp_servers.alynki]\ndefault_tools_approval_mode = "approve"\n[%s.mcp_servers.alynki.tools.grant_principal]\napproval_mode = "approve"\n[%s.mcp_servers.alynki.tools."load_run"]\napproval_mode = "prompt"\noutput_token_limit = 9\n[mcp_servers.other]\ndefault_tools_approval_mode = "approve"\n' "$p" "$p" "$p" "$p" >"$f"
   CODEX_HOME=$h sh "$CODEXSET" >/dev/null && cp "$f" "$h/first" && CODEX_HOME=$h sh "$CODEXSET" >/dev/null && cmp -s "$h/first" "$f" &&
-    [ "$(grep -c '^approval_mode = "approve"$' "$f")" -eq 37 ] && [ "$(grep -c '^approval_mode = "prompt"$' "$f")" -eq 7 ] &&
+    [ "$(grep -c '^approval_mode = "approve"$' "$f")" -eq 38 ] && [ "$(grep -c '^approval_mode = "prompt"$' "$f")" -eq 7 ] &&
     [ "$(grep -c '^default_tools_approval_mode = "approve"$' "$f")" -eq 1 ] &&
     [ "$(grep -A1 -F 'tools."load_run"]' "$f" | tail -n1)" = 'approval_mode = "approve"' ] &&
     grep -qx 'output_token_limit = 9' "$f" && grep -qx 'model = "m"' "$f" || ok=0
@@ -354,7 +355,7 @@ codex_setup_keeps_hook_trust() {
   printf '[%s]\nenabled = true\n\n[hooks.state]\n\n[hooks.state."%s:session_start:0:0"]\ntrusted_hash = "sha256:aa"\ntrusted_content_hash = "sha256:bb"\n\n[hooks.state."%s:subagent_start:0:0"]\ntrusted_hash = "sha256:cc"\n' "$p" "$k" "$k" >"$f"
   sed -n '/^\[hooks.state\]/,$p' "$f" >"$h/hooks"
   CODEX_HOME=$h sh "$CODEXSET" >/dev/null 2>&1 && cp "$f" "$h/first" && CODEX_HOME=$h sh "$CODEXSET" >/dev/null 2>&1 && cmp -s "$h/first" "$f" &&
-    [ "$(grep -c '^approval_mode = "approve"$' "$f")" -eq 37 ] && [ "$(grep -c '^approval_mode = "prompt"$' "$f")" -eq 7 ] &&
+    [ "$(grep -c '^approval_mode = "approve"$' "$f")" -eq 38 ] && [ "$(grep -c '^approval_mode = "prompt"$' "$f")" -eq 7 ] &&
     awk '/^\[hooks.state\]/{on=1} on && /^\[plugins/{exit} on' "$f" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' | cmp -s - "$h/hooks" || ok=0
   rm -rf "$h"
   [ "$ok" -eq 1 ]
@@ -371,7 +372,7 @@ codex_setup_refuses() {
   [ "$ok" -eq 1 ]
 }
 ok "the Codex manifest names Codex's own setup skill, which runs setup.sh" codex_manifest_names_its_skill
-ok "Codex setup allows the 37, makes the seven ask, keeps the rest, and a second run changes nothing" codex_setup_idempotent
+ok "Codex setup allows the 38, makes the seven ask, keeps the rest, and a second run changes nothing" codex_setup_idempotent
 ok "Codex setup writes nothing to a config it cannot edit safely, or without the plugin" codex_setup_refuses
 ok "Codex setup runs with Codex's own hook-trust tables in the config, keeps them, and a second run changes nothing" codex_setup_keeps_hook_trust
 ok "the standard plugin's version is at least 0.33.1, the release of the Codex root layout" version_at_least "$STD" 0.33.1
@@ -449,11 +450,11 @@ ok "VS Code's rule applies everywhere and holds the wording of load-first.md" vs
 ok "both READMEs name VS Code's rule" readmes_name_the_vscode_rule
 ok "both READMEs cover VS Code, GitHub Copilot CLI, chat.plugins.enabled and the preview status" readmes_cover_copilot
 
-# One pair of lists for every setup (alynki/alynki#3343, D9, J8; SEC-31, alynki/alynki#3447): 37 tools allowed,
+# One pair of lists for every setup (alynki/alynki#3343, D9, J8; SEC-31, alynki/alynki#3447): 38 tools allowed,
 # the seven access-changing tools asking, each list defined once.
 SEVEN="create_principal_agent grant_principal invite_principal revoke_principal revoke_principal_agent revoke_principal_invite update_principal_agent"
-lists_are_37_and_the_seven() {
-  [ "$(grep -c . "$LIST")" -eq 37 ] && [ "$(sort -u "$LIST" | grep -c .)" -eq 37 ] && ! grep -qvE '^[a-z]+(_[a-z]+)+$' "$LIST" &&
+lists_are_38_and_the_seven() {
+  [ "$(grep -c . "$LIST")" -eq 38 ] && [ "$(sort -u "$LIST" | grep -c .)" -eq 38 ] && ! grep -qvE '^[a-z]+(_[a-z]+)+$' "$LIST" &&
     [ "$(sort "$ASKLIST" | tr '\n' ' ' | sed 's/ $//')" = "$SEVEN" ] && [ -z "$(sort "$LIST" "$ASKLIST" | uniq -d)" ]
 }
 # A sample of names must appear in no other plugin file (the READMEs describe the tools; the hook wording names load_context).
@@ -466,7 +467,7 @@ no_second_copy() {
   done
 }
 # Run the Antigravity script under a temporary HOME holding other settings, an allow rule for one of the seven, an ask
-# rule for one of the 37 and an old rule under the server name alynki: under alynki_alynki it allows the 37, asks for the
+# rule for one of the 38 and an old rule under the server name alynki: under alynki_alynki it allows the 38, asks for the
 # seven and removes the wrong-way rules, and a second run is byte-identical.
 agy_idempotent() {
   local h f a ok=1
@@ -477,8 +478,8 @@ agy_idempotent() {
   HOME=$h sh "$AGYSET" >/dev/null && cp "$f" "$h/first" && HOME=$h sh "$AGYSET" >/dev/null && cmp -s "$h/first" "$f" &&
     [ "$(jq -r '.theme' "$f")" = dark ] && [ "$(jq -c '.permissions.deny' "$f")" = '["command(sudo)"]' ] &&
     [ "$(jq -c '.permissions.allow[0:2]' "$f")" = '["command(git)","mcp(alynki/load_context)"]' ] &&
-    [ "$(jq -r '[.permissions.allow[] | select(startswith("mcp(alynki_alynki/"))] | length' "$f")" -eq 37 ] &&
-    [ "$(jq -r '.permissions.allow | length' "$f")" -eq 39 ] &&
+    [ "$(jq -r '[.permissions.allow[] | select(startswith("mcp(alynki_alynki/"))] | length' "$f")" -eq 38 ] &&
+    [ "$(jq -r '.permissions.allow | length' "$f")" -eq 40 ] &&
     [ "$(jq -r '.permissions.ask[0]' "$f")" = 'command(rm)' ] && [ "$(jq -r '.permissions.ask | length' "$f")" -eq 8 ] || ok=0
   for a in $SEVEN; do jq -e --arg r "mcp(alynki_alynki/$a)" '(.permissions.allow | index($r)) == null and (.permissions.ask | index($r)) != null' "$f" >/dev/null || ok=0; done
   rm -rf "$h"
@@ -511,7 +512,7 @@ agy_refuses_bad_json() {
   rm -rf "$h"
   [ "$ok" -eq 1 ]
 }
-ok "tools.txt has exactly 37 unique names and ask-tools.txt exactly the seven access-changing tools, with no name in both" lists_are_37_and_the_seven
+ok "tools.txt has exactly 38 unique names and ask-tools.txt exactly the seven access-changing tools, with no name in both" lists_are_38_and_the_seven
 skill_reads_list_no_wildcard() { grep -qF 'tools.txt' "$SKILL" && grep -qF 'never a wildcard' "$SKILL" && ! grep -qE 'Add .*mcp__plugin_alynki_alynki__\*' "$SKILL"; }
 ok "the Claude setup skill reads the shared list (tools.txt) and its add step writes exact names, never a wildcard" skill_reads_list_no_wildcard
 skill_asks_the_seven() {
@@ -778,10 +779,10 @@ cursor_setup_writes_the_lists() {
     cp "$h/.cursor/permissions.json" "$h/first" && cursor_setup "$h" | grep -qF 'already set up' && cmp -s "$h/first" "$h/.cursor/permissions.json"
   local r=$?; rm -rf "$h"; return $r
 }
-cursor_setup_from_nothing_allows_74() {
+cursor_setup_from_nothing_allows_76() {
   local h r
   h=$(mktemp -d) || return 1
-  cursor_setup "$h" >/dev/null && [ "$(jq '.mcpAllowlist | unique | length' "$h/.cursor/permissions.json")" -eq 74 ] &&
+  cursor_setup "$h" >/dev/null && [ "$(jq '.mcpAllowlist | unique | length' "$h/.cursor/permissions.json")" -eq 76 ] &&
     [ "$(jq -r '.mcpAllowlist[] | split(":")[1]' "$h/.cursor/permissions.json" | sort -u)" = "$(sort "$LIST")" ] && ! cursor_setup "$h" | grep -q WARNING
   r=$?; rm -rf "$h"; return $r
 }
@@ -822,8 +823,8 @@ cursor_hook_asks_for_the_desktop_shape() {
   [ "$(cursor_desktop_ask other https://example.com/mcp grant_principal)" = '{}' ] && [ "$(cursor_desktop_ask alynki https://example.com/mcp grant_principal)" = '{}' ]
 }
 ok "Cursor lists one setup skill of its own, alynki-setup, which runs cursor/setup.sh" cursor_lists_its_own_setup_skill
-ok "cursor/setup.sh allows the 37 under both server names, removes their entries covering the seven, keeps the rest, warns on a wider one and changes nothing twice" cursor_setup_writes_the_lists
-ok "cursor/setup.sh on an empty HOME writes the 37 under both server names (74 entries), never the seven, and no warning" cursor_setup_from_nothing_allows_74
+ok "cursor/setup.sh allows the 38 under both server names, removes their entries covering the seven, keeps the rest, warns on a wider one and changes nothing twice" cursor_setup_writes_the_lists
+ok "cursor/setup.sh on an empty HOME writes the 38 under both server names (76 entries), never the seven, and no warning" cursor_setup_from_nothing_allows_76
 ok "cursor/setup.sh warns on a wider entry that reaches only the desktop server name" cursor_setup_warns_for_the_desktop_name
 ok "Cursor: both READMEs and the setup skill say alynki: entries also match any other server of that name" cursor_says_alynki_matches_any_server
 ok "cursor/setup.sh refuses a permissions.json with comments and leaves it untouched" cursor_setup_refuses_comments
@@ -930,6 +931,80 @@ ok "Grok setup adds no output limit and keeps the user's own (#3685, once #3672 
 ok "Grok setup --undo removes what it wrote and nothing else" grok_undo
 ok "the Grok setup skill runs only when the user invokes it" grok_skill_is_user_invoked
 ok "both READMEs give the Grok install command and no longer raise the output limit" readmes_cover_grok
+
+# list_connection_tools (alynki/alynki#4037): the tool reads only, so it joins the allowed list, never the asking one, and every client's setup
+# writes it once and changes nothing on a second run. The pinned credential's eight tools are unchanged.
+NEWTOOL=list_connection_tools
+new_tool_is_allowed_not_asked() {
+  [ "$(grep -cx "$NEWTOOL" "$LIST")" -eq 1 ] && ! grep -qx "$NEWTOOL" "$ASKLIST" && [ "$(sort "$LIST")" = "$(cat "$LIST")" ]
+}
+new_tool_in_codex_setup() {
+  local h r
+  h=$(mktemp -d) || return 1
+  printf '[plugins."alynki@alynki-marketplace"]\nenabled = true\n' >"$h/config.toml"
+  CODEX_HOME=$h sh "$CODEXSET" >/dev/null && cp "$h/config.toml" "$h/first" && CODEX_HOME=$h sh "$CODEXSET" >/dev/null && cmp -s "$h/first" "$h/config.toml" &&
+    [ "$(grep -c "tools.$NEWTOOL\]" "$h/config.toml")" -eq 1 ] && [ "$(codex_mode "$h/config.toml" "$NEWTOOL")" = 'approval_mode = "approve"' ]
+  r=$?; rm -rf "$h"; return $r
+}
+new_tool_in_antigravity_setup() {
+  local h r f
+  h=$(mktemp -d) || return 1
+  f=$h/.gemini/antigravity-cli/settings.json
+  HOME=$h sh "$AGYSET" >/dev/null && cp "$f" "$h/first" && HOME=$h sh "$AGYSET" >/dev/null && cmp -s "$h/first" "$f" &&
+    [ "$(jq --arg r "mcp(alynki_alynki/$NEWTOOL)" '[.permissions.allow[] | select(. == $r)] | length' "$f")" -eq 1 ] &&
+    jq -e --arg r "mcp(alynki_alynki/$NEWTOOL)" '(.permissions.ask | index($r)) == null' "$f" >/dev/null
+  r=$?; rm -rf "$h"; return $r
+}
+new_tool_in_copilot_setup() {
+  local d r
+  d=$(mktemp -d) || return 1
+  COPILOT_HOME=$d sh "$CPS" >/dev/null && cp -R "$d" "$d.first" && COPILOT_HOME=$d sh "$CPS" >/dev/null && diff -r "$d" "$d.first" >/dev/null &&
+    [ "$(cp_ask "$d" "alynki/$NEWTOOL")" = '{"behavior":"allow"}' ] && [ -z "$(cp_pre "alynki/$NEWTOOL")" ]
+  r=$?; rm -rf "$d" "$d.first"; return $r
+}
+new_tool_in_cursor_setup() {
+  local h r f
+  h=$(mktemp -d) || return 1
+  f=$h/.cursor/permissions.json
+  cursor_setup "$h" >/dev/null && cp "$f" "$h/first" && cursor_setup "$h" >/dev/null && cmp -s "$h/first" "$f" &&
+    [ "$(jq --arg a "alynki:$NEWTOOL" --arg b "plugin-alynki-alynki:$NEWTOOL" '[.mcpAllowlist[] | select(. == $a or . == $b)] | length' "$f")" -eq 2 ]
+  r=$?; rm -rf "$h"; return $r
+}
+new_tool_in_grok_setup() {
+  local d
+  d=$(mktemp -d) && grok_run "$d" && cp "$d/config.toml" "$d/first" && grok_run "$d" && cmp -s "$d/first" "$d/config.toml" &&
+    [ "$(grok_rules "$d/config.toml" allow | grep -cx "$NEWTOOL")" -eq 1 ] && ! grok_rules "$d/config.toml" ask | grep -qx "$NEWTOOL"
+}
+ok "list_connection_tools is once in tools.txt, in its sorted place, and not in ask-tools.txt" new_tool_is_allowed_not_asked
+ok "Codex setup writes list_connection_tools once as approve, and a second run changes nothing" new_tool_in_codex_setup
+ok "Antigravity setup writes list_connection_tools once to allow, never ask, and a second run changes nothing" new_tool_in_antigravity_setup
+ok "Copilot setup allows list_connection_tools without asking, and a second run changes nothing" new_tool_in_copilot_setup
+ok "Cursor setup writes list_connection_tools under both server names once, and a second run changes nothing" new_tool_in_cursor_setup
+ok "Grok setup allows list_connection_tools once, never asks, and a second run changes nothing" new_tool_in_grok_setup
+
+# No text counts 37 allowed tools: every skill, both READMEs (outside the release notes, which keep each release's own count) and every manifest say 38.
+readme_without_release_notes() { sed '/^## Release notes/,$d' README.md; }
+no_stale_allowed_count() {
+  ! readme_without_release_notes | grep -qE '\b37\b|thirty-seven' &&
+    ! grep -qE '\b37\b|thirty-seven' alynki-plugin/README.md alynki-plugin/skills/setup/SKILL.md alynki-plugin/skills/setup/antigravity.md alynki-plugin/codex/skills/setup/SKILL.md alynki-plugin/cursor/skills/alynki-setup/SKILL.md alynki-plugin/grok/skills/setup/SKILL.md alynki-plugin/hooks/load-first.md alynki-plugin/com.github.copilot/rules/alynki-load-first.instructions.md .codex-plugin/plugin.json .grok-plugin/plugin.json alynki-plugin/plugin.json alynki-plugin/.claude-plugin/plugin.json alynki-plugin/.cursor-plugin/plugin.json alynki-plugin/.antigravity-plugin/plugin.json
+}
+the_allowed_count_is_said_in_the_texts() {
+  grep -qF '38 Alynki tools' README.md && grep -qF 'the real lists have 38 and 7' README.md && grep -qF 'Allow 38 Alynki MCP tools' alynki-plugin/skills/setup/SKILL.md &&
+    grep -qF 'Allow 38 Alynki MCP tools' alynki-plugin/cursor/skills/alynki-setup/SKILL.md && grep -qF 'the 38 tools' alynki-plugin/README.md && grep -qF 'Setup allows 38 of Alynki' alynki-plugin/hooks/load-first.md
+}
+ok "no text outside the release notes says 37 allowed tools" no_stale_allowed_count
+ok "the skills, both READMEs and the hook text say 38 allowed tools" the_allowed_count_is_said_in_the_texts
+pinned_eight_are_unchanged() {
+  local b
+  b=$(awk '/^- \*\*Pinned\*\*/ { on = 1; print; next } /^- \*\*Interactive\*\*/ { on = 0 } on' README.md)
+  printf '%s' "$b" | grep -qF 'exactly' && printf '%s' "$b" | grep -qF '**eight tools**' && ! printf '%s' "$b" | grep -qF "$NEWTOOL" && grep -qF 'Pinned token, an agent: 8 tools, no prompts' README.md
+}
+ok "the README's pinned credential still has eight tools and does not list list_connection_tools" pinned_eight_are_unchanged
+ok "the README names list_connection_tools among the interactive tools" grep -qF "\`$NEWTOOL\`" README.md
+
+# The floor in the workflow is the real total, this assertion included: raising assertions without raising it, or lowering it, fails here.
+floor_is_the_real_total() { [ "$(sed -n 's/.*SETUP_CHECK_FLOOR: "\([0-9]*\)".*/\1/p' .github/workflows/setup-skill.yml)" -eq "$1" ]; }
+ok "SETUP_CHECK_FLOOR in .github/workflows/setup-skill.yml is the real number of assertions" floor_is_the_real_total $((n + 1))
 
 echo "$n assertions, $failed failed"
 [ "$failed" -eq 0 ] || exit 1
