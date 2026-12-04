@@ -86,7 +86,9 @@ The root `.grok-plugin/plugin.json` names this folder's `grok/mcp.json` (the sam
 
 ## What you can ask
 
-What your business already knows, how you decide, who may do what and what good looks like, is written once and inherited by every person and every agent at the point of work. With Alynki connected, you can ask for the standards and decisions that apply where you work, define workflows and the checks each step must pass, and start a run and work it step by step. A person decides the checks that need judgement, in the Alynki app. You only ever see and change the parts of your business you have access to.
+What your business already knows, how you decide, who may do what and what good looks like, is written once and inherited by every person and every agent at the point of work. With Alynki connected, you can ask for the standards and decisions that apply where you work, define workflows and the input checks and output checks each step must pass, and start a run and work it step by step. A person decides the checks that need judgement, in the Alynki app. You only ever see and change the parts of your business you have access to.
+
+A step has one order: its input is saved, its **input checks** are judged, the step is executed, its output is saved, and its **output checks** are judged; both lists are optional. A step is executed by an agent or by a connection, never both. A connection executes a step with a deterministic outward call made by a controller, never by the agent or the server, and an agent never writes a connection step's output. A value an agent writes on a connection step can be influenced by text the agent reads, so a value typed by the creator and a human input check are the firm guards. A run held at a limit or after a timeout waits for a person, who can Retry step, Continue or Terminate; Continue is the one override. The tool `list_connection_tools` lists an App via MCP connection's tools while a workflow is built. The README of the repository has the detail.
 
 ## What it runs, sends and fetches
 

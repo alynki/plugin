@@ -6,7 +6,7 @@ Alynki requires an Alynki account. Request access at alynki.com/contact. Setup a
 
 To start in Claude Code, run `/plugin marketplace add alynki/plugin` and then `/plugin install alynki@alynki-marketplace`, choose where to install it, then type `/mcp`, pick Alynki and choose Authenticate to sign in with your own identity (*Install*). The connection is bundled: there is no address to enter. Each client's section below links that vendor's own documentation, and [alynki.com/docs](https://alynki.com/docs) gives the same steps per client.
 
-This is the plugin for Alynki in Claude Code, Codex CLI, Antigravity CLI, GitHub Copilot CLI, Cursor, Grok Build and VS Code. It loads your organisation's context into every session: the policy and product context for the scope your credential holds and, where that scope sits in a workflow, the steps, checks and runs that define how the work is done. Alynki delivers to a principal only what that principal is granted; it does not constrain what an agent obtains from other sources.
+This is the plugin for Alynki in Claude Code, Codex CLI, Antigravity CLI, GitHub Copilot CLI, Cursor, Grok Build and VS Code. It loads your organisation's context into every session: the policy and product context for the scope your credential holds and, where that scope sits in a workflow, the steps, input checks, output checks and runs that define how the work is done. Alynki delivers to a principal only what that principal is granted; it does not constrain what an agent obtains from other sources.
 
 One plugin ships from this marketplace: **`alynki`**.
 
@@ -248,7 +248,7 @@ Key: diamond, a decision made by the server; rectangle, the surface a session is
 
 ## Working a run
 
-A run (a workflow's steps and checks, in progress against one label) is worked the same way by a
+A run (a workflow's steps with their input checks and output checks, in progress against one label) is worked the same way by a
 person or an agent.
 
 ```mermaid
@@ -301,6 +301,47 @@ Key: solid arrow, a request; dashed arrow, a reply; the loop ends at a stop.
   refused and says so.
 - **A revoked agent is kept, never deleted.** Its credential and every run record it left stay,
   shown as revoked in the Alynki app.
+
+### A step: input, input checks, execution, output, output checks
+
+A step has one order, and both lists of checks are optional. Its input is saved first. Its **input checks**
+(`judged_after` `input`) are judged next, before the step is executed. The step is then executed, its output is
+saved, and its **output checks** (`judged_after` `output`) are judged last. A rejected input check sends the step
+back to rewrite its input; a rejected output check sends it back to execute again with its input kept. While an
+input check is not approved, `save_run` refuses the step's output, so a step with input checks is saved in two
+calls: its input alone, then its output with its reasoning. A step with no input checks is saved in one, as before.
+
+A step is **executed by an agent or by a connection**, never both. An agent executes a step from the written
+instructions `load_step` returns. A connection executes a step with a deterministic outward call made by a
+controller, never by the agent or the server: the step names a `connection` and a `config`, `{"tool"?, "values":
+{name: {"typed": value} | {"agent": instruction}}}`, and has no written text. Each value a connection takes is
+either typed by the person who built the workflow or written by the agent from the instruction given for it. The
+agent saves a connection step's input alone, a JSON object of the values `load_step` asks it to write, and never an
+output; the answer of the call is the step's output.
+
+A value an agent writes on a connection step can be influenced by text the agent reads, for example an incoming
+email. A value typed by the creator and a human input check are firm guards. An automatic input check is a guard
+that can itself be misled.
+
+A run held at a limit, or after a timeout, waits for a person, who has three options in the Alynki app: **Retry
+step**, **Continue** and **Terminate**. Continue is the one override: it marks the unapproved checks of the list the
+step stands at as passed by that person, and the run goes on. No agent and no tool can do it.
+
+The tools that build and read this, all for an interactive credential:
+
+- `create_workflow` and `update_workflow` take `shape`: each step item carries `input_checks` and `output_checks`
+  (the old key `checks` is refused) and, for a step executed by a connection, `connection` and `config`. A check
+  never moves between the two lists: remove it and add it to the other.
+- `create_step` appends a step, and takes `connection` and `config` for a step executed by a connection.
+  `create_check` adds a check with `judged_after` (`input` or `output`), after the last check of that list.
+- `load_workflow` returns each step's `input_checks` and `output_checks` (and, for a connection step, its
+  `connection_id` and `config`); `list_checks` lists them with `judged_after`.
+- `list_connections` lists each connection with `steps_can_use` and the `values` its kind takes on a step.
+- `list_connection_tools` lists the tools of an App via MCP connection, each with the values it requires and takes
+  optionally, so that a step can name its tool and each value. Call it while building a workflow, never during a run.
+  It reads and changes nothing, and it needs a controller running that covers the connection.
+- `save_run` saves a step's input and output: a step with input checks takes its input alone until every input
+  check is approved, and a connection step takes input alone, never an output.
 
 ## After installing: grant standing permission
 
@@ -370,6 +411,8 @@ The plugin's own [README](alynki-plugin/README.md) lists everything it runs, sen
 including the one setting held in `settings.json` (*What it runs, sends and fetches*).
 
 ## Release notes
+
+- `alynki` 0.35.0: input checks, output checks and steps executed by a connection. A step now has an order (input, input checks, execution, output, output checks) and its checks are two lists, `input_checks` and `output_checks`, in place of one; the README says so, says a step is executed by an agent or by a connection (a deterministic outward call made by a controller, never by the agent), that a value an agent writes on a connection step can be influenced by text the agent reads while a value typed by the creator and a human input check are firm guards, and that Continue is the one override on a held run (Retry step and Terminate are the others). One tool added, `list_connection_tools`, which lists an App via MCP connection's tools while a workflow is built; it reads only, so `/alynki:setup` and every client's setup allow it: 38 allowed tools in `tools.txt`, the seven in `ask-tools.txt` unchanged, 45 tools and 44 prompts for a person, the eight tools of an agent unchanged. The Microsoft 365 Copilot package pins the new tool in its own release.
 
 - `alynki` 0.34.2: in VS Code's Copilot agent a new chat now calls `load_context`: VS Code discards the start hook's output, so the plugin adds the same wording as a rule (`com.github.copilot/rules/alynki-load-first.instructions.md`). A subagent there is told to load context but VS Code does not always let it find the tool. Cursor's desktop app names the server `alynki`: `/alynki-setup` now allows the 37 tools under that name too (run it again; those entries also match any other MCP server named `alynki`), and the ask hook asks for the seven there. No change for the other clients. No tool and no prompt added: 44 tools and 44 prompts (alynki/alynki#3809).
 - `alynki` 0.34.1: Codex's `$alynki:setup` no longer refuses a config holding Codex's own `[hooks.state…]` tables, which Codex writes when a person trusts the plugin's hooks; the tables are kept as they are, and a second run changes nothing. No change for the other clients. No tool and no prompt added: 44 tools and 44 prompts (alynki/alynki#3801).

@@ -1002,6 +1002,51 @@ pinned_eight_are_unchanged() {
 ok "the README's pinned credential still has eight tools and does not list list_connection_tools" pinned_eight_are_unchanged
 ok "the README names list_connection_tools among the interactive tools" grep -qF "\`$NEWTOOL\`" README.md
 
+# Input checks, output checks and steps executed by a connection (alynki/alynki#4042): both READMEs say what the server's tool descriptions say.
+PLUGIN_README_4042=alynki-plugin/README.md
+readme_says_the_order_of_a_step() {
+  local t; t=$(readme_without_release_notes | tr '\n' ' ' | tr -s ' ')
+  grep -qF 'input, input checks, execution, output, output checks' <<<"$t" && grep -qF '**input checks**' <<<"$t" && grep -qF '**output checks**' <<<"$t" &&
+    grep -qF 'executed by an agent or by a connection' <<<"$t" && grep -qF 'a deterministic outward call made by a controller, never by the agent or the server' <<<"$t" &&
+    grep -qF 'never an output' <<<"$t" && grep -qF 'An automatic input check is a guard' <<<"$t" &&
+    grep -qF 'a human input check are firm guards' <<<"$t" && grep -qF 'can be influenced by text the agent reads' <<<"$t"
+}
+readme_says_continue_is_the_one_override() {
+  local t; t=$(readme_without_release_notes | tr '\n' ' ' | tr -s ' ')
+  grep -qF '**Retry' <<<"$t" && grep -qF '**Continue**' <<<"$t" && grep -qF '**Terminate**' <<<"$t" && grep -qF 'Continue is the one override' <<<"$t"
+}
+plugin_readme_says_the_same() {
+  grep -qF 'its **input checks** are judged' "$PLUGIN_README_4042" && grep -qF '**output checks** are judged' "$PLUGIN_README_4042" && grep -qF 'executed by an agent or by a connection' "$PLUGIN_README_4042" &&
+    grep -qF 'a deterministic outward call made by a controller, never by the agent or the server' "$PLUGIN_README_4042" && grep -qF 'an agent never writes a connection step' "$PLUGIN_README_4042" &&
+    grep -qF 'the firm guards' "$PLUGIN_README_4042" && grep -qF 'Continue is the one override' "$PLUGIN_README_4042" && grep -qF 'list_connection_tools' "$PLUGIN_README_4042"
+}
+readme_names_the_tool_fields() {
+  local f
+  for f in input_checks output_checks judged_after connection config steps_can_use connection_id create_workflow update_workflow create_step create_check load_workflow list_checks list_connections save_run; do
+    grep -qF "\`$f\`" README.md || return 1
+  done
+}
+# "checks" alone as a step's list is stale: the one-list wording is absent, and every list is named input or output.
+no_one_list_of_checks() {
+  ! readme_without_release_notes | grep -qiE "a workflow's steps and checks|steps, checks and runs|the checks each step must pass|steps and checks, in progress" &&
+    ! grep -qiE "steps, checks and runs|the checks each step must pass" "$PLUGIN_README_4042"
+}
+# A count that disagrees with the lists fails: the allowed and asking lists add up to the interactive tools the README counts.
+readme_counts_agree_with_the_lists() {
+  local a k t
+  a=$(grep -c . "$LIST"); k=$(grep -c . "$ASKLIST"); t=$((a + k))
+  grep -qF "a person: $t tools and 44 prompts" README.md && grep -qF "the real lists have $a and $k" README.md && grep -qF "for each of $a Alynki tools" README.md
+}
+ok "the README gives the order of a step, the two lists of checks, a step executed by a connection and the steered-agent statement" readme_says_the_order_of_a_step
+ok "the README names Retry step, Continue and Terminate, and Continue as the one override" readme_says_continue_is_the_one_override
+ok "the plugin README says the same, in the server's words" plugin_readme_says_the_same
+ok "the README names the fields and tools of input_checks, output_checks, judged_after, connection and config" readme_names_the_tool_fields
+ok "neither README describes one list of checks" no_one_list_of_checks
+ok "the README's counts are the lists' counts (allowed plus asking is the interactive tools)" readme_counts_agree_with_the_lists
+ok "the standard plugin's version is at least 0.35.0, the release of input checks and list_connection_tools" version_at_least "$STD" 0.35.0
+ok "every manifest carries the Claude manifest's version" bash -c 'v=$(jq -r .version '"$STD"'); for f in .codex-plugin/plugin.json .grok-plugin/plugin.json alynki-plugin/.antigravity-plugin/plugin.json alynki-plugin/.cursor-plugin/plugin.json alynki-plugin/plugin.json; do [ "$(jq -r .version $f)" = "$v" ] || exit 1; done'
+ok "the release note of 0.35.0 names the new tool and the renamed lists" bash -c 'grep -F "\`alynki\` 0.35.0:" README.md | grep -qF list_connection_tools && grep -F "\`alynki\` 0.35.0:" README.md | grep -qF input_checks && grep -F "\`alynki\` 0.35.0:" README.md | grep -qF output_checks'
+
 # The floor in the workflow is the real total, this assertion included: raising assertions without raising it, or lowering it, fails here.
 floor_is_the_real_total() { [ "$(sed -n 's/.*SETUP_CHECK_FLOOR: "\([0-9]*\)".*/\1/p' .github/workflows/setup-skill.yml)" -eq "$1" ]; }
 ok "SETUP_CHECK_FLOOR in .github/workflows/setup-skill.yml is the real number of assertions" floor_is_the_real_total $((n + 1))
