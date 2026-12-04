@@ -534,7 +534,7 @@ go in a new chat (a Copilot limitation: it calls no tool again in the chat where
 **This repository is public.** It exists so the plugin can be installed without access to
 Alynki's private repositories, and contains **only** the plugin and its marketplace manifest.
 The following are **explicitly excluded** and must never be added: VISION, architecture documents,
-feature specifications, patent material, the risk register, competitor analysis, anything carrying
+feature specifications, the risk register, competitor analysis, anything carrying
 a confidentiality banner. CI greps every push for the banner and fails the build if one appears.
 
 Nothing customer-specific may appear in the plugin either. The plugin is identical for every
