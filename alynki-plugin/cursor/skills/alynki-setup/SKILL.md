@@ -1,6 +1,6 @@
 ---
 name: alynki-setup
-description: Allow 37 Alynki MCP tools without a prompt in Cursor on this machine, while the seven tools that change who has access or manage agents are left to ask
+description: Allow 38 Alynki MCP tools without a prompt in Cursor on this machine, while the seven tools that change who has access or manage agents are left to ask
 disable-model-invocation: true
 ---
 
