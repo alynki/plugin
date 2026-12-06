@@ -412,35 +412,7 @@ including the one setting held in `settings.json` (*What it runs, sends and fetc
 
 ## Release notes
 
-- `alynki` 0.35.0: input checks, output checks and steps executed by a connection. A step now has an order (input, input checks, execution, output, output checks) and its checks are two lists, `input_checks` and `output_checks`, in place of one; the README says so, says a step is executed by an agent or by a connection (a deterministic outward call made by a controller, never by the agent), that a value an agent writes on a connection step can be influenced by text the agent reads while a value typed by the creator and a human input check are firm guards, and that Continue is the one override on a held run (Retry step and Terminate are the others). One tool added, `list_connection_tools`, which lists an App via MCP connection's tools while a workflow is built; it reads only, so `/alynki:setup` and every client's setup allow it: 38 allowed tools in `tools.txt`, the seven in `ask-tools.txt` unchanged, 45 tools and 44 prompts for a person, the eight tools of an agent unchanged. The Microsoft 365 Copilot package (1.0.13) pins the new tool and the renamed lists.
-
-- `alynki` 0.34.2: in VS Code's Copilot agent a new chat now calls `load_context`: VS Code discards the start hook's output, so the plugin adds the same wording as a rule (`com.github.copilot/rules/alynki-load-first.instructions.md`). A subagent there is told to load context but VS Code does not always let it find the tool. Cursor's desktop app names the server `alynki`: `/alynki-setup` now allows the 37 tools under that name too (run it again; those entries also match any other MCP server named `alynki`), and the ask hook asks for the seven there. No change for the other clients. No tool and no prompt added: 44 tools and 44 prompts (alynki/alynki#3809).
-- `alynki` 0.34.1: Codex's `$alynki:setup` no longer refuses a config holding Codex's own `[hooks.state…]` tables, which Codex writes when a person trusts the plugin's hooks; the tables are kept as they are, and a second run changes nothing. No change for the other clients. No tool and no prompt added: 44 tools and 44 prompts (alynki/alynki#3801).
-- `alynki` 0.34.0: one setup per client, each allowing the 37 tools in `tools.txt` and leaving the seven in `ask-tools.txt` to ask: `/alynki:setup` in Claude Code (now writing to `$CLAUDE_CONFIG_DIR` when set), GitHub Copilot CLI and Grok Build, `$alynki:setup` in Codex CLI, `/setup` in Antigravity CLI (which also names a leftover allow rule of the old `alynki` server name) and `/alynki-setup` in Cursor (the seven ask in Run Mode Allowlist); VS Code has a documented manual step. A refused `load_context` now names each client's command in one hint. Grok Build signs in as `alynki-grok`, and its setup no longer raises `max_output_bytes`: Alynki's pages are at most 20,000 bytes. Re-run Grok's setup to update its rules file. CI now asks Codex itself which hooks it lists (alynki/alynki#3671).
-- `alynki` 0.33.1: Codex lists the plugin's session-start and subagent-start hooks again. In 0.33.0 the Agent Plugins manifest made Codex ignore them, so Codex now installs from the repository root (`.agents/plugins/marketplace.json`, `.codex-plugin/plugin.json`). Codex users: run `codex plugin marketplace upgrade` and add the plugin again, then trust the hooks with `/hooks`. No change for the other clients. No tool and no prompt added: 44 tools and 44 prompts (alynki/alynki#3667).
-- `alynki` 0.33.0: the root `alynki-plugin/plugin.json` is now an Agent Plugins v1.0.0 manifest, so Copilot CLI and VS Code read the server from `mcp.json` and the hooks from `com.github.copilot/hooks/hooks.json`; `copilot-mcp.json` and `hooks/copilot-hooks.json` are gone. Update the plugin to this version. No tool and no prompt added: 44 tools and 44 prompts. Cursor: the plugin ships its own session-start and subagent-start hooks (`hooks/cursor-hooks.json`) and a logo, and the READMEs no longer say Alynki is listed in the Cursor Marketplace or Grok's connector catalog (alynki/alynki#3656). Antigravity Marketplace: the Antigravity manifest names `assets/logo-padded.png` (outside dot folders) and three starter prompts; `assets/logo.png` is the 512 by 512 listing icon (alynki/alynki#3660).
-- `alynki` 0.32.0: the permission hint moves into the plugin. The Alynki server's instructions no longer name `/alynki:setup` (OpenAI's plugin scanner read it as pointing to another plugin; alynki/alynki#3580); the shared hook text `alynki-plugin/hooks/load-first.md` now says, for each client, how to allow Alynki's tools when `load_context` is refused for permission: Claude Code runs `/alynki:setup`, Antigravity CLI runs `sh bin/setup-antigravity.sh`, Codex CLI and GitHub Copilot allow Alynki in their own tool permissions, and with no user present the session ends. `copilot/mcp-tools.json` and `alynki-plugin.json` carry the server's new texts (the typed trigger `config`, alynki/alynki#3581). No tool and no prompt added: 44 tools and 44 prompts.
-  The Copilot agent package is 1.0.10. `copilot/gen-tools.sh` now accepts a server that sends no `Mcp-Session-Id` (a stateless one, such as a local build), so the JSON can be generated from the release before it deploys.
-- `alynki` 0.31.0: Cursor setup. `alynki-plugin/cursor-mcp.json` names `https://mcp.alynki.com/mcp` with `"auth": {"CLIENT_ID": "alynki-cursor"}`, the public client the Alynki auth server pre-registers for Cursor (no secret, PKCE); `alynki-plugin/.cursor-plugin/plugin.json` and a root `.cursor-plugin/marketplace.json` list it, and the Cursor section above shows the same block for a hand setup in `~/.cursor/mcp.json`. The auth server's metadata now lists `none` and `client_secret_basic` as the token endpoint's client authentication methods. No tool and no prompt added: 44 tools and 44 prompts.
-- `alynki` 0.30.0: `/alynki:setup` asks again before the seven access-changing tools (`grant_principal`,
-  `revoke_principal`, `invite_principal`, `revoke_principal_invite`, `create_principal_agent`,
-  `update_principal_agent`, `revoke_principal_agent`), reversing 0.29.0's allow-all: it allows the 37 tools in
-  `alynki-plugin/tools.txt`, writes an exact-name ask rule for each of the seven in `alynki-plugin/ask-tools.txt`,
-  and removes the allow rules 0.29 wrote for them. `setup-antigravity.sh` removes them too. Re-run the setup on a
-  machine set up by 0.29. No tool and no prompt added: 44 tools and 44 prompts. Also in 0.30.0: the Microsoft 365 Copilot
-  agent package 1.0.9 gives each function its tool's description, which the admin centre requires
-  (`copilot/gen-tools.sh` writes them) and opens with a "Connect to Alynki" starter, since Copilot calls no tool again in the chat where the person signed in; the Codex section names `hooks/codex-hooks.json` and the one-time hook trust.
-- `alynki` 0.29.1: Codex now receives the load-first instruction. Codex ran the hook but dropped its output,
-  because the Claude `SessionStart` shape carries `initialUserMessage`, which Codex does not accept; the Codex
-  manifest now names `hooks/codex-hooks.json`, whose `codex` shape prints `additionalContext` only. Claude Code's
-  hook output is unchanged. No tool and no prompt added: 44 tools and 44 prompts.
-- `alynki` 0.29.0: one plugin for every client. One wording file (`alynki-plugin/hooks/load-first.md`) and one
-  script (`alynki-plugin/hooks/session-start.sh`) start each session and subagent with `load_context` in Claude Code,
-  Codex CLI, Antigravity CLI, VS Code and GitHub Copilot CLI, each from its own manifest and MCP file at the one
-  address `https://mcp.alynki.com/mcp`; Grok and ChatGPT get their install steps above. `/alynki:setup` allows all
-  44 interactive tools (the seven access-changing tools no longer ask) from one list, `alynki-plugin/tools.txt`, and
-  `alynki-plugin/bin/setup-antigravity.sh` does the same for Antigravity CLI. `copilot/` holds the Microsoft 365
-  Copilot agent package and its `build.sh`. No tool and no prompt added: 44 tools and 44 prompts.
+- `alynki` 0.35.0: input checks, output checks and steps executed by a connection (see *A step* above): a step's checks are two lists, `input_checks` and `output_checks`. One tool added, `list_connection_tools`, which only reads, so every client's setup allows it: 38 allowed tools in `tools.txt`, the seven in `ask-tools.txt` unchanged, 45 tools and 44 prompts for a person, the eight tools of an agent unchanged. The Microsoft 365 Copilot package is 1.0.13.
 - `alynki` 0.28.0: the marketplace offers `alynki` alone, because sealed tenants are discontinued for now. a4bafebd10828a84b9424352121ad0464d3cbe23 is the commit that last carried the sealed variant (`alynki-sealed`, in `alynki-sealed-plugin/`), and git history keeps it.
   Also in 0.28.0: the listing words come from the approved listing kit, with `icon` (a copy of
   https://alynki.com/favicon-512.png inside the plugin), `privacyPolicyUrl`, `homepage` and
@@ -450,29 +422,6 @@ including the one setting held in `settings.json` (*What it runs, sends and fetc
   No tool and no prompt added (the counts are those of the diagram above: 44 tools and 44 prompts
   for a person, 8 tools for an agent), and the `/alynki:setup` list of seven asking tools is
   unchanged.
-- `alynki` 0.27.0: the inherited-check tools added for interactive credentials,
-  `create_inherited_check`, `list_inherited_checks`, `load_inherited_check`,
-  `move_inherited_check` and `delete_inherited_check` (the counts are those of the diagram above;
-  the agent set stays eight). `load_step`, `load_check`, `save_run` and `save_check` take labels
-  (`workflow`, `run` or `label`, `step`, `check`). The `/alynki:setup` list of seven asking tools is
-  unchanged.
-- `alynki` 0.26.0: the tools and prompts name a place `node` (it was
-  `address`; `parent`, `new_parent`, `path` and `workflow` stay as roles), and the seven list tools
-  page ten rows with `cursor` and `next_cursor`, search with `query` and, for `list_runs`, filter by
-  `state`. No tool and no prompt added (the counts are those of the diagram above), and the
-  `/alynki:setup` list of seven asking tools is unchanged.
-- `alynki` 0.25.0: a new optional **model** setting beside the token, which sends it as the second
-  header `X-Alynki-Model` and sends nothing when it is absent. The README states that the trail now
-  arrives once per lease. No tool and no prompt added (the counts are those of the diagram above).
-- `alynki` 0.24.0: no tool and no prompt added (the counts are those
-  of the diagram above); the tool descriptions of `load_run`, `list_runs`,
-  `list_pending_checks`, `start_run`, `release_run`, `create_trigger`, `create_workflow`,
-  `update_workflow` and `load_workflow` follow the server, so a run's standing can now be paused or
-  terminated.
-- `alynki` 0.23.0: `/alynki:setup` also asks before
-  `update_principal_agent`, so seven tools ask; re-run it on a machine set up earlier to add the
-  rule. The pinned-token text offers only an operator-issued token, since the app no longer reveals
-  agent tokens. The tool counts followed the server's tool list of that release (39 at the time).
 
 ## Microsoft 365 Copilot
 
