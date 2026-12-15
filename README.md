@@ -216,7 +216,7 @@ title: What a session is offered, by credential class
 ---
 graph TB
   cls{"Credential class"}
-  p8["Pinned token, an agent: 8 tools, no prompts, no node argument"]
+  p8["Pinned token, an agent: 7 tools, no prompts, no node argument"]
   i44["Interactive token, a person: 45 tools and 44 prompts, optional node"]
 
   cls -->|"tools/list over MCP: pinned token"| p8
@@ -226,25 +226,26 @@ graph TB
 Key: diamond, a decision made by the server; rectangle, the surface a session is offered.
 
 - **Pinned** (agent) credentials, including one working a run unattended, are offered exactly
-  **eight tools**: `load_context`, `save_context`, `start_run`, `load_run`, `load_step`,
-  `load_check`, `save_run` and `save_check`. `load_context` and `save_context` take **no node
+  **seven tools**: `load_context`, `start_run`, `load_run`, `load_step`,
+  `load_check`, `save_run` and `save_check`. `load_context` takes **no node
   argument**: scope comes entirely from the token. The run tools take labels: `start_run` and
   `load_run` a `workflow` and the run's `label`; `load_step` and `load_check` a `workflow`, the `run`
   and the `step` or `check`; `save_run` and `save_check` a `workflow`, the run's `label` and the
   `step` or `check`. `step` accompanies a `check` only when that check's label repeats under two
   steps. Outside a run, `load_step` and `load_check` read the template with `node`. No authoring,
   deletion, move, people or agent tool is served to a pinned credential: calling one is the refusal
-  for a tool that does not exist.
-- **Interactive** (human) credentials are offered all **forty-five** tools (the eight plus every
+  for a tool that does not exist. `save_context` is not served to one either (an agent cannot write
+  context): a call from a pinned credential is refused before anything is read or written, with a
+  next step that a person saves context in the app or in their own session, and nothing is saved.
+- **Interactive** (human) credentials are offered all **forty-five** tools (the seven, `save_context` and every
   other tool, among them `create_inherited_check`, `list_inherited_checks`, `load_inherited_check`,
   `move_inherited_check` and `delete_inherited_check`, and `list_connection_tools`, which lists an App via MCP
   connection's tools and reads and changes nothing). Every tool but `start_run` has a typed slash
   prompt taking one whole-string argument, and the composite prompt **`work-run`** covers
   `start_run`: forty-four prompts. Prompts are never offered to a pinned credential.
 - **Large context is paged:** each result is at most 20,000 bytes. Both credential classes read it with the optional
-  `cursor` of `load_context`, `load_step` and `load_check`. Only an interactive session saves a large
-  body in staged chunks (`mode` `stage`, then `commit`); a pinned `save_context` has no staged mode
-  and takes the body whole. The eight list tools answer ten rows a page: narrow with `query`, `state`
+  `cursor` of `load_context`, `load_step` and `load_check`. Only an interactive session saves context, a large
+  body in staged chunks (`mode` `stage`, then `commit`). The eight list tools answer ten rows a page: narrow with `query`, `state`
   or `node` and follow `next_cursor`. The tool descriptions and prompts the server serves carry the exact rules for what each tool
   does, and for how confirm tokens, the run lease, the context token, run holds and non-composing
   reads work.
@@ -423,6 +424,7 @@ including the one setting held in `settings.json` (*What it runs, sends and fetc
 
 ## Release notes
 
+- `alynki` 0.36.3: an agent holds seven tools, not eight: `save_context` is no longer served to a pinned credential, so only a person's session writes context (the diagram and the Pinned paragraph above say seven). A person's session is unchanged: 45 tools and 44 prompts, 38 allowed tools in `tools.txt` (which serves people's sessions in every client, so it still lists `save_context`), the seven in `ask-tools.txt`, and the Microsoft 365 Copilot tool files, which are a person's own sign-in. No tool or prompt added.
 - `alynki` 0.36.2: one Requirements section with a table by client in both READMEs (Claude Code, the Antigravity set-up and the Cursor set-up and hook need `jq`; the others nothing extra); the inline mentions of `jq` point to it. No change to a script. No tool or prompt added.
 - `alynki` 0.36.1: the header script works for a person's own Claude Code session on Windows. `.mcp.json` runs it through `sh` and passes the settings folder as its argument; the script strips the CR that a Windows `jq` adds and runs from a checkout with CR LF endings; `.gitattributes` keeps every `.sh` file, the tool lists, the hook wording and the JSON files at LF. Nothing changes on macOS or Linux. No tool or prompt added.
 - `alynki` 0.36.0: `bin/setup-antigravity.sh`, `cursor/setup.sh` and `cursor/ask.sh` check `jq` before anything else. Without it each prints `dependency jq is missing` and the download address on stderr and writes nothing; the two set-up scripts exit 1 and `cursor/ask.sh` exits 2, so Cursor blocks the call and no tool runs unasked. No tool or prompt added; the counts are those of 0.35.0.

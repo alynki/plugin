@@ -933,7 +933,7 @@ ok "the Grok setup skill runs only when the user invokes it" grok_skill_is_user_
 ok "both READMEs give the Grok install command and no longer raise the output limit" readmes_cover_grok
 
 # list_connection_tools (alynki/alynki#4037): the tool reads only, so it joins the allowed list, never the asking one, and every client's setup
-# writes it once and changes nothing on a second run. The pinned credential's eight tools are unchanged.
+# writes it once and changes nothing on a second run. The pinned credential's seven tools (V2.5.34, alynki/alynki#4552) do not list it.
 NEWTOOL=list_connection_tools
 new_tool_is_allowed_not_asked() {
   [ "$(grep -cx "$NEWTOOL" "$LIST")" -eq 1 ] && ! grep -qx "$NEWTOOL" "$ASKLIST" && [ "$(sort "$LIST")" = "$(cat "$LIST")" ]
@@ -994,12 +994,12 @@ the_allowed_count_is_said_in_the_texts() {
 }
 ok "no text outside the release notes says 37 allowed tools" no_stale_allowed_count
 ok "the skills, both READMEs and the hook text say 38 allowed tools" the_allowed_count_is_said_in_the_texts
-pinned_eight_are_unchanged() {
+pinned_seven_without_save_context() {
   local b
   b=$(awk '/^- \*\*Pinned\*\*/ { on = 1; print; next } /^- \*\*Interactive\*\*/ { on = 0 } on' README.md)
-  printf '%s' "$b" | grep -qF 'exactly' && printf '%s' "$b" | grep -qF '**eight tools**' && ! printf '%s' "$b" | grep -qF "$NEWTOOL" && grep -qF 'Pinned token, an agent: 8 tools, no prompts' README.md
+  printf '%s' "$b" | grep -qF 'exactly' && printf '%s' "$b" | grep -qF '**seven tools**' && ! printf '%s' "$b" | grep -qF '**eight tools**' && ! printf '%s' "$b" | grep -qF "$NEWTOOL" && ! printf '%s' "$b" | grep -qF 'load_context`, `save_context`' && grep -qF 'Pinned token, an agent: 7 tools, no prompts' README.md
 }
-ok "the README's pinned credential still has eight tools and does not list list_connection_tools" pinned_eight_are_unchanged
+ok "the README's pinned credential has seven tools, lists neither save_context nor list_connection_tools among them (alynki/alynki#4552)" pinned_seven_without_save_context
 ok "the README names list_connection_tools among the interactive tools" grep -qF "\`$NEWTOOL\`" README.md
 
 # Input checks, output checks and steps executed by a connection (alynki/alynki#4042): both READMEs say what the server's tool descriptions say.
@@ -1269,6 +1269,10 @@ inline_mentions_point_to_the_table() {
 ok "each inline mention of jq (Antigravity, Cursor, header helper) points to the Requirements section" inline_mentions_point_to_the_table
 ok "the plugin's version is at least 0.36.2, the release of the requirements table" version_at_least "$STD" 0.36.2
 ok "the release note of 0.36.2 names the Requirements section and jq" bash -c 'l=$(grep -F "\`alynki\` 0.36.2:" README.md); for w in Requirements "\`jq\`"; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
+
+# An agent holds seven tools (alynki/alynki#4552): save_context is not served to a pinned credential; a person's session keeps it.
+ok "the plugin's version is at least 0.36.3, the release of the agent's seven tools" version_at_least "$STD" 0.36.3
+ok "the release note of 0.36.3 says seven tools and that a person's session keeps save_context" bash -c 'l=$(grep -F "\`alynki\` 0.36.3:" README.md); for w in "seven tools" "save_context" "person"; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
 
 # The floor in the workflow is the real total, this assertion included: raising assertions without raising it, or lowering it, fails here.
 floor_is_the_real_total() { [ "$(sed -n 's/.*SETUP_CHECK_FLOOR: "\([0-9]*\)".*/\1/p' .github/workflows/setup-skill.yml)" -eq "$1" ]; }
