@@ -422,6 +422,21 @@ entries:
 The plugin's own [README](alynki-plugin/README.md) lists everything it runs, sends or fetches,
 including the one setting held in `settings.json` (*What it runs, sends and fetches*).
 
+## Troubleshooting
+
+### An altered reply: `InvalidHTTPResponse`
+
+**Symptom.** Alynki's tools fail in your own session while the app works: Claude Code reports `InvalidHTTPResponse`, and `curl https://mcp.alynki.com/mcp` fails with error 56 (failure receiving network data). A controller on the same machine shows a failed health check whose message begins "The reply from mcp.alynki.com was altered between Alynki and this machine".
+
+**Cause.** Antivirus software that scans HTTPS rewrote the reply on its way to your machine. Norton is the one met so far: it delivered a chunked header over a body that is not chunked, which HTTP/1.1 does not allow.
+
+**Fix, for your own session or a controller.** Exclude `mcp.alynki.com` from the antivirus's HTTPS scanning, then try again:
+
+- **Norton:** open Norton, go to **Settings**, open the scanning settings that cover secure (HTTPS) web connections, and add `mcp.alynki.com` to their exclusions. The menu names vary between Norton versions.
+- **Other antivirus:** find its HTTPS, secure web or web protection scanning and add `mcp.alynki.com` to the hosts it does not scan.
+
+A session started afterwards works with no reinstall; a controller checks again at its next health check, with no restart.
+
 ## Release notes
 
 - `alynki` 0.36.3: an agent holds seven tools, not eight: `save_context` is no longer served to a pinned credential, so only a person's session writes context (the diagram and the Pinned paragraph above say seven). A person's session is unchanged: 45 tools and 44 prompts, 38 allowed tools in `tools.txt` (which serves people's sessions in every client, so it still lists `save_context`), the seven in `ask-tools.txt`, and the Microsoft 365 Copilot tool files, which are a person's own sign-in. No tool or prompt added.
