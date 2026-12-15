@@ -61,7 +61,7 @@ Key: rectangle, a process or message; diamond, a decision; the boxed group is th
 
 A static `headers.Authorization` key in `.mcp.json` would disable Claude Code's OAuth fallback
 unconditionally, even when its value is empty, so the plugin decides at connection time
-with a `headersHelper` script. The script reads the token with `jq`; without `jq` on `PATH` it emits
+with a `headersHelper` script, which `.mcp.json` runs through `sh` (on Windows, the `sh` of Git for Windows) with Claude Code's settings folder as its argument. The script reads the token with `jq`, strips the CR that a Windows `jq` adds and accepts its own CR LF line endings; `.gitattributes` keeps every `.sh` file at LF. Without `jq` on `PATH` it emits
 no header and the session signs in instead. The same script sends the session's model as a second
 header (see *The model header*). An agent working a run unattended has one credential,
 the one its controller issues it, and never sees a sign-in prompt.
@@ -412,6 +412,7 @@ including the one setting held in `settings.json` (*What it runs, sends and fetc
 
 ## Release notes
 
+- `alynki` 0.36.1: the header script works for a person's own Claude Code session on Windows. `.mcp.json` runs it through `sh` and passes the settings folder as its argument; the script strips the CR that a Windows `jq` adds and runs from a checkout with CR LF endings; `.gitattributes` keeps every `.sh` file, the tool lists, the hook wording and the JSON files at LF. Nothing changes on macOS or Linux. No tool or prompt added.
 - `alynki` 0.36.0: `bin/setup-antigravity.sh`, `cursor/setup.sh` and `cursor/ask.sh` check `jq` before anything else. Without it each prints `dependency jq is missing` and the download address on stderr and writes nothing; the two set-up scripts exit 1 and `cursor/ask.sh` exits 2, so Cursor blocks the call and no tool runs unasked. No tool or prompt added; the counts are those of 0.35.0.
 - `alynki` 0.35.0: input checks, output checks and steps executed by a connection (see *A step* above): a step's checks are two lists, `input_checks` and `output_checks`. One tool added, `list_connection_tools`, which only reads, so every client's setup allows it: 38 allowed tools in `tools.txt`, the seven in `ask-tools.txt` unchanged, 45 tools and 44 prompts for a person, the eight tools of an agent unchanged. The Microsoft 365 Copilot package is 1.0.13.
 - `alynki` 0.28.0: the marketplace offers `alynki` alone, because sealed tenants are discontinued for now. a4bafebd10828a84b9424352121ad0464d3cbe23 is the commit that last carried the sealed variant (`alynki-sealed`, in `alynki-sealed-plugin/`), and git history keeps it.

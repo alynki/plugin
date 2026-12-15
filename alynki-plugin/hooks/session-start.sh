@@ -12,7 +12,7 @@ event=${2:?usage: session-start.sh <claude|codex|antigravity|copilot|cursor> <se
 here=$(cd "$(dirname "$0")" && pwd)
 
 # $(...) drops the file's trailing newline, so the text ends where the wording ends.
-text=$(cat "$here/load-first.md")
+text=$(tr -d '\r' <"$here/load-first.md")
 # JSON string body: escape \ and ", turn newlines into \n, write the em dash as —.
 body=$(printf '%s' "$text" |
   sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/—/\\u2014/g' |

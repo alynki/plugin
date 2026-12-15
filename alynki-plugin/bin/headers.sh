@@ -23,9 +23,18 @@
 # ${user_config.*} in this field outright, so the configured token is read
 # directly from settings.json here, per the documented remedy ("read the
 # value from a config file in the script").
+#
+# Windows (alynki/alynki#4686): .mcp.json runs this through `sh` (Git for Windows' sh; Claude Code cannot run a
+# script by its bare path there) and passes Claude Code's settings folder as the first argument, because on
+# Windows Claude Code may not export CLAUDE_CONFIG_DIR to the helper. The argument wins when it is not empty;
+# then CLAUDE_CONFIG_DIR; then ~/.claude. A Windows `jq` ends its lines with CR LF, so every value read and the
+# output are stripped of CR. A checkout with CR LF line endings is tolerated: the next line re-runs the script
+# with the CRs removed (.gitattributes keeps it at LF, so this is the second line of defence).
+grep -q "$(printf '\r')" "$0" 2>/dev/null && exec sh -c 'tr -d "\r" <"$0" | sh -s -- "$@"' "$0" "$@" ;
 set -eu
 
-settings="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+settings="${1:-${CLAUDE_CONFIG_DIR:-}}"
+settings="${settings:-$HOME/.claude}/settings.json"
 
 if ! command -v jq >/dev/null 2>&1 || [ ! -f "$settings" ]; then
 	echo '{}'
@@ -41,11 +50,11 @@ entry='
 	| select(.key | split("@")[0] == "alynki")
 	| .value.options
 '
-token=$(jq -r "$entry | .token // empty" "$settings" 2>/dev/null | head -n1)
+token=$(jq -r "$entry | .token // empty" "$settings" 2>/dev/null | head -n1 | tr -d '\r')
 model=$(jq -r "$entry"' | .model // empty
-	| select(type == "string" and test("\\A[A-Za-z0-9._:-]{1,100}\\z") and (startswith("-") | not))' "$settings" 2>/dev/null | head -n1)
+	| select(type == "string" and test("\\A[A-Za-z0-9._:-]{1,100}\\z") and (startswith("-") | not))' "$settings" 2>/dev/null | head -n1 | tr -d '\r')
 
 jq -n --arg t "${token:-}" --arg m "${model:-}" '
 	(if $t != "" then {"Authorization": ("Bearer " + $t)} else {} end)
 	+ (if $m != "" then {"X-Alynki-Model": $m} else {} end)
-'
+' | tr -d '\r'
