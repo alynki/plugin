@@ -5,6 +5,12 @@
 # entry for this server that covers one of them is removed. Cursor has no "ask" list: what is not listed
 # asks. Other keys and entries are kept; running it twice changes nothing. Needs jq. Run: sh cursor/setup.sh
 set -eu
+# jq is checked before anything else; without it nothing is read or written (alynki/alynki#4625).
+if ! command -v jq >/dev/null 2>&1; then
+  echo "dependency jq is missing" >&2
+  echo "jq: https://jqlang.org/download/" >&2
+  exit 1
+fi
 # The plugin's server is plugin-<plugin>-<server> in the Cursor CLI and plain <server> in the desktop app.
 # An "alynki:" entry also covers any other MCP server named alynki.
 SERVERS="plugin-alynki-alynki alynki"
@@ -14,7 +20,6 @@ asklist=$here/../ask-tools.txt
 fail() { echo "setup-cursor: $*" >&2; exit 1; }
 [ -r "$list" ] || fail "cannot read $list"
 [ -r "$asklist" ] || fail "cannot read $asklist"
-command -v jq >/dev/null 2>&1 || fail "jq is required (https://jqlang.org/download/)"
 dir=${HOME:?HOME is not set}/.cursor
 file=$dir/permissions.json
 mkdir -p "$dir"
