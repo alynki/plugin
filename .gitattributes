@@ -1,0 +1,8 @@
+# Every file the plugin runs or reads line by line stays at LF in a Windows checkout, whatever core.autocrlf says:
+# `sh` fails on a CR at the end of a command, and the hook text and the tool lists are compared byte for byte
+# (alynki/alynki#4686).
+* text=auto eol=lf
+*.sh text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
+*.json text eol=lf

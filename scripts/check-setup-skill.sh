@@ -1106,6 +1106,116 @@ ok "both READMEs name jq as required for the three scripts, with the message and
 ok "the plugin's version is at least 0.36.0, the release of the jq check" version_at_least "$STD" 0.36.0
 ok "the release note of 0.36.0 names the three scripts and the message" bash -c 'l=$(grep -F "\`alynki\` 0.36.0:" README.md); for w in setup-antigravity.sh cursor/setup.sh cursor/ask.sh "dependency jq is missing"; do printf "%s" "$l" | grep -qF "$w" || exit 1; done'
 
+# A person's own Claude Code session on Windows (alynki/alynki#4686): .mcp.json runs headers.sh through sh with the
+# settings folder as its first argument, the script strips the CR a Windows jq adds and tolerates its own CR LF
+# endings, and .gitattributes keeps every .sh at LF.
+MCPJSON=alynki-plugin/.mcp.json
+HELPER_HOME=
+# helper_run <settings folder or "-" for none> [env assignments...]: runs the headersHelper string of .mcp.json as
+# written, through sh -c, with CLAUDE_PLUGIN_ROOT set (to a path with a space) and CLAUDE_CONFIG_DIR as the caller says.
+helper_run() {
+  local d cmd root=$1; shift
+  d=$(mktemp -d) || return 1
+  mkdir "$d/plugin root" && cp -R alynki-plugin/bin "$d/plugin root/bin"
+  cmd=$(jq -r '.alynki.headersHelper' "$MCPJSON")
+  HELPER_OUT=$(env -u CLAUDE_CONFIG_DIR CLAUDE_PLUGIN_ROOT="$d/plugin root" HOME="$d/nohome" "$@" sh -c "$cmd" 2>"$d/err")
+  HELPER_ERR=$(cat "$d/err")
+  rm -rf "$d"
+}
+settings_dir() { local d; d=$(mktemp -d) && settings_with "$1" >"$d/settings.json" && printf '%s' "$d"; }
+mcp_helper_runs_through_sh() {
+  [ "$(jq -r '.alynki.headersHelper | startswith("sh \"${CLAUDE_PLUGIN_ROOT}/bin/headers.sh\" ")' "$MCPJSON")" = true ] &&
+    [ "$(jq -r '.alynki.headersHelper | endswith("\"${CLAUDE_CONFIG_DIR:-}\"")' "$MCPJSON")" = true ] &&
+    [ "$(jq -r '[.alynki.headersHelper | contains("\\"), contains(".exe"), contains("powershell"), contains("cmd")] | any' "$MCPJSON")" = false ]
+}
+ok ".mcp.json runs the header script through sh with the settings folder as its argument, one command for every system" mcp_helper_runs_through_sh
+helper_gets_the_token_from_the_argument() {
+  local s; s=$(settings_dir '{"token":"tok-w","model":"claude-sonnet-5-5"}') || return 1
+  # CLAUDE_CONFIG_DIR is set to the folder for the helper command: the argument is its expansion
+  helper_run x CLAUDE_CONFIG_DIR="$s"
+  rm -rf "$s"
+  [ "$(printf '%s' "$HELPER_OUT" | jq -cS .)" = '{"Authorization":"Bearer tok-w","X-Alynki-Model":"claude-sonnet-5-5"}' ] && [ -z "$HELPER_ERR" ]
+}
+ok ".mcp.json's command, run as written from a folder with a space, returns the token and model headers" helper_gets_the_token_from_the_argument
+helper_argument_beats_the_environment() {
+  local s e; s=$(settings_dir '{"token":"from-arg"}') && e=$(settings_dir '{"token":"from-env"}') || return 1
+  out=$(env -u CLAUDE_CONFIG_DIR CLAUDE_CONFIG_DIR="$e" sh alynki-plugin/bin/headers.sh "$s")
+  rm -rf "$s" "$e"
+  [ "$(printf '%s' "$out" | jq -r .Authorization)" = "Bearer from-arg" ]
+}
+ok "the settings folder given as the first argument wins over CLAUDE_CONFIG_DIR" helper_argument_beats_the_environment
+helper_empty_argument_uses_the_environment() {
+  local e; e=$(settings_dir '{"token":"from-env"}') || return 1
+  out=$(CLAUDE_CONFIG_DIR="$e" sh alynki-plugin/bin/headers.sh "")
+  rm -rf "$e"
+  [ "$(printf '%s' "$out" | jq -r .Authorization)" = "Bearer from-env" ]
+}
+ok "an empty first argument (Claude Code's unset variable) falls back to CLAUDE_CONFIG_DIR" helper_empty_argument_uses_the_environment
+helper_without_any_folder_uses_home() {
+  local h; h=$(mktemp -d) && mkdir "$h/.claude" && settings_with '{"token":"from-home"}' >"$h/.claude/settings.json" || return 1
+  out=$(env -u CLAUDE_CONFIG_DIR HOME="$h" sh alynki-plugin/bin/headers.sh "")
+  rm -rf "$h"
+  [ "$(printf '%s' "$out" | jq -r .Authorization)" = "Bearer from-home" ]
+}
+ok "with no argument and no CLAUDE_CONFIG_DIR the script reads ~/.claude/settings.json as before" helper_without_any_folder_uses_home
+helper_empty_folder_sends_no_header() {
+  local d; d=$(mktemp -d) || return 1
+  out=$(env -u CLAUDE_CONFIG_DIR sh alynki-plugin/bin/headers.sh "$d"); rm -rf "$d"
+  [ "$out" = "{}" ]
+}
+ok "an argument naming a folder with no settings.json prints {} (the sign-in follows)" helper_empty_folder_sends_no_header
+# A Windows jq ends every line with CR LF: a wrapper that does the same, on the PATH ahead of the real one.
+windows_jq_dir() {
+  local d real; d=$(mktemp -d) || return 1; real=$(command -v jq)
+  printf '#!/bin/sh\n%s "$@" | sed "s/\\$/\\r/"\n' "$real" >"$d/jq" && chmod +x "$d/jq" && printf '%s' "$d"
+}
+helper_output_is_clean_with_a_windows_jq() {
+  local w s; w=$(windows_jq_dir) && s=$(settings_dir '{"token":"tok-w","model":"claude-sonnet-5-5"}') || return 1
+  # the wrapper really does end lines with CR, or this test proves nothing
+  printf '{}' | PATH="$w:$PATH" jq -r . | grep -q "$(printf '\r')" || return 1
+  out=$(PATH="$w:$PATH" sh alynki-plugin/bin/headers.sh "$s")
+  rm -rf "$w" "$s"
+  [ "$(printf '%s' "$out" | tr -d '\n' | grep -c "$(printf '\r')")" -eq 0 ] &&
+    [ "$(printf '%s' "$out" | jq -cS .)" = '{"Authorization":"Bearer tok-w","X-Alynki-Model":"claude-sonnet-5-5"}' ]
+}
+ok "with a jq that ends its lines with CR LF the header JSON carries no CR, the token is exact and the model is kept" helper_output_is_clean_with_a_windows_jq
+helper_runs_from_a_crlf_checkout() {
+  local d s; d=$(mktemp -d) && s=$(settings_dir '{"token":"tok-w","model":"claude-sonnet-5-5"}') || return 1
+  sed 's/$/\r/' alynki-plugin/bin/headers.sh >"$d/headers.sh"
+  grep -q "$(printf '\r')" "$d/headers.sh" || return 1
+  out=$(sh "$d/headers.sh" "$s" 2>"$d/err")
+  err=$(cat "$d/err"); rm -rf "$d" "$s"
+  [ "$(printf '%s' "$out" | jq -cS .)" = '{"Authorization":"Bearer tok-w","X-Alynki-Model":"claude-sonnet-5-5"}' ] && [ -z "$err" ]
+}
+ok "the header script checked out with CR LF endings prints the same headers and nothing on stderr" helper_runs_from_a_crlf_checkout
+crlf_copy_without_the_tolerance_fails() {
+  local d; d=$(mktemp -d) || return 1
+  grep -v 'tr -d "\\r" <"\$0"' alynki-plugin/bin/headers.sh | sed 's/$/\r/' >"$d/headers.sh"
+  ! sh "$d/headers.sh" "$d" >/dev/null 2>&1
+  local rc=$?; rm -rf "$d"; return $rc
+}
+ok "the same CR LF copy without the script's own tolerance fails, so the test above exercises it" crlf_copy_without_the_tolerance_fails
+hook_output_is_the_same_with_crlf_wording() {
+  local d; d=$(mktemp -d) && mkdir "$d/hooks" || return 1
+  cp alynki-plugin/hooks/session-start.sh "$d/hooks/" && sed 's/$/\r/' alynki-plugin/hooks/load-first.md >"$d/hooks/load-first.md"
+  [ "$(sh "$d/hooks/session-start.sh" claude session)" = "$(sh alynki-plugin/hooks/session-start.sh claude session)" ] &&
+    [ "$(sh "$d/hooks/session-start.sh" cursor subagent)" = "$(sh alynki-plugin/hooks/session-start.sh cursor subagent)" ]
+  local rc=$?; rm -rf "$d"; return $rc
+}
+ok "the hook script prints the same JSON when the wording file has CR LF endings" hook_output_is_the_same_with_crlf_wording
+gitattributes_keeps_lf() {
+  local f
+  [ "$(git ls-files '*.sh' | wc -l | tr -d ' ')" -ge 10 ] || return 1
+  for f in $(git ls-files '*.sh' '*.txt' alynki-plugin/hooks/load-first.md alynki-plugin/.mcp.json); do
+    [ "$(git check-attr eol -- "$f" | sed 's/.*: //')" = lf ] || return 1
+    ! grep -q "$(printf '\r')" "$f" || return 1
+  done
+}
+ok "every .sh file, the tool lists, the hook wording and .mcp.json are at LF in the repository and .gitattributes sets eol=lf on them" gitattributes_keeps_lf
+ok "the plugin's version is at least 0.36.1, the release of the Windows header script" version_at_least "$STD" 0.36.1
+ok "the release note of 0.36.1 names sh, the CR and .gitattributes" bash -c 'l=$(grep -F "\`alynki\` 0.36.1:" README.md); for w in "`sh`" "CR LF" .gitattributes; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
+ok "both READMEs say the header script runs through sh and name .gitattributes" bash -c 'for f in README.md alynki-plugin/README.md; do grep -qF "bin/headers.sh\" \"\${CLAUDE_CONFIG_DIR:-}\"" $f || grep -qF "through \`sh\`" $f || exit 1; done'
+
 # The floor in the workflow is the real total, this assertion included: raising assertions without raising it, or lowering it, fails here.
 floor_is_the_real_total() { [ "$(sed -n 's/.*SETUP_CHECK_FLOOR: "\([0-9]*\)".*/\1/p' .github/workflows/setup-skill.yml)" -eq "$1" ]; }
 ok "SETUP_CHECK_FLOOR in .github/workflows/setup-skill.yml is the real number of assertions" floor_is_the_real_total $((n + 1))
