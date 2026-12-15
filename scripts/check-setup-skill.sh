@@ -1047,6 +1047,65 @@ ok "the standard plugin's version is at least 0.35.0, the release of input check
 ok "every manifest carries the Claude manifest's version" bash -c 'v=$(jq -r .version '"$STD"'); for f in .codex-plugin/plugin.json .grok-plugin/plugin.json alynki-plugin/.antigravity-plugin/plugin.json alynki-plugin/.cursor-plugin/plugin.json alynki-plugin/plugin.json; do [ "$(jq -r .version $f)" = "$v" ] || exit 1; done'
 ok "the release note of 0.35.0 names the new tool and the renamed lists" bash -c 'grep -F "\`alynki\` 0.35.0:" README.md | grep -qF list_connection_tools && grep -F "\`alynki\` 0.35.0:" README.md | grep -qF input_checks && grep -F "\`alynki\` 0.35.0:" README.md | grep -qF output_checks'
 
+# The three scripts that need jq check it first (alynki/alynki#4625): without it, the one wording and the download
+# address on stderr, nothing written, exit 1 for the two set-up scripts and 2 for cursor/ask.sh (Cursor fails open on
+# any other non-zero exit, and runs the tool unasked).
+CURSET=alynki-plugin/cursor/setup.sh
+CURASK=alynki-plugin/cursor/ask.sh
+# nojq_run <script> <stdin>: runs the script under /bin/sh with a PATH that holds no jq and a fresh HOME.
+# NOJQ_HOME, NOJQ_CODE, NOJQ_ERR and NOJQ_OUT are set for the caller to read.
+nojq_run() {
+  local d
+  d=$(mktemp -d) || return 1
+  mkdir "$d/home" "$d/empty"
+  NOJQ_CODE=0
+  printf '%s' "${2:-}" | HOME="$d/home" PATH="$d/empty" /bin/sh "$PWD/$1" >"$d/out" 2>"$d/err" || NOJQ_CODE=$?
+  NOJQ_ERR=$(cat "$d/err")
+  NOJQ_OUT=$(cat "$d/out")
+  NOJQ_HOME=$(find "$d/home" | wc -l | tr -d ' ')
+  rm -rf "$d"
+}
+says_jq_missing() { printf '%s\n' "$NOJQ_ERR" | grep -qxF 'dependency jq is missing' && printf '%s\n' "$NOJQ_ERR" | grep -qF 'https://jqlang.org/download/'; }
+nojq_stops() { nojq_run "$1" && [ "$NOJQ_CODE" -eq "$2" ] && says_jq_missing && [ "$NOJQ_HOME" -eq 1 ] && [ -z "$NOJQ_OUT" ]; }
+ok "without jq, setup-antigravity.sh prints dependency jq is missing and the address on stderr, writes nothing and exits 1" nojq_stops "$AGYSET" 1
+ok "without jq, cursor/setup.sh prints dependency jq is missing and the address on stderr, writes nothing and exits 1" nojq_stops "$CURSET" 1
+ok "without jq, cursor/ask.sh prints dependency jq is missing and the address on stderr, prints no answer and exits 2 (a call is blocked, never run unasked)" nojq_stops "$CURASK" 2
+nojq_never_one() { nojq_run "$CURASK" '{"tool_name":"grant_principal","mcp_server_name":"plugin-alynki-alynki"}' && [ "$NOJQ_CODE" -ne 1 ] && [ "$NOJQ_CODE" -ne 0 ]; }
+ok "without jq, cursor/ask.sh never exits 0 or 1, which Cursor treats as no objection" nojq_never_one
+with_jq_ask_prints_the_answer() {
+  local out
+  out=$(printf '{"tool_name":"grant_principal","mcp_server_name":"plugin-alynki-alynki"}' | sh "$CURASK") &&
+    [ "$(printf '%s' "$out" | jq -r .permission)" = "ask" ] &&
+    [ "$(printf '{"tool_name":"load_context","mcp_server_name":"plugin-alynki-alynki"}' | sh "$CURASK")" = "{}" ]
+}
+ok "with jq, cursor/ask.sh asks for an access-changing tool and prints {} for another, as before" with_jq_ask_prints_the_answer
+with_jq_scripts_run() {
+  local h
+  h=$(mktemp -d) || return 1
+  HOME=$h sh "$AGYSET" >/dev/null 2>"$h/err1" && [ ! -s "$h/err1" ] && [ -f "$h/.gemini/antigravity-cli/settings.json" ] &&
+    HOME=$h sh "$CURSET" >/dev/null 2>"$h/err2" && [ ! -s "$h/err2" ] && [ -f "$h/.cursor/permissions.json" ]
+  local rc=$?
+  rm -rf "$h"
+  return $rc
+}
+ok "with jq, the two set-up scripts write their settings file and say nothing on stderr" with_jq_scripts_run
+jq_check_comes_first() {
+  local f
+  for f in "$AGYSET" "$CURSET" "$CURASK"; do
+    [ "$(grep -v '^#' "$f" | grep -v '^$' | sed -n 2p)" = 'if ! command -v jq >/dev/null 2>&1; then' ] || return 1
+  done
+}
+ok "each of the three scripts checks jq before any other command" jq_check_comes_first
+readmes_name_jq_message() {
+  local f
+  for f in README.md alynki-plugin/README.md; do
+    grep -qF 'dependency jq is missing' "$f" && grep -qF 'https://jqlang.org/download/' "$f" || return 1
+  done
+}
+ok "both READMEs name jq as required for the three scripts, with the message and the address" readmes_name_jq_message
+ok "the plugin's version is at least 0.36.0, the release of the jq check" version_at_least "$STD" 0.36.0
+ok "the release note of 0.36.0 names the three scripts and the message" bash -c 'l=$(grep -F "\`alynki\` 0.36.0:" README.md); for w in setup-antigravity.sh cursor/setup.sh cursor/ask.sh "dependency jq is missing"; do printf "%s" "$l" | grep -qF "$w" || exit 1; done'
+
 # The floor in the workflow is the real total, this assertion included: raising assertions without raising it, or lowering it, fails here.
 floor_is_the_real_total() { [ "$(sed -n 's/.*SETUP_CHECK_FLOOR: "\([0-9]*\)".*/\1/p' .github/workflows/setup-skill.yml)" -eq "$1" ]; }
 ok "SETUP_CHECK_FLOOR in .github/workflows/setup-skill.yml is the real number of assertions" floor_is_the_real_total $((n + 1))
