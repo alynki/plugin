@@ -1213,8 +1213,62 @@ gitattributes_keeps_lf() {
 }
 ok "every .sh file, the tool lists, the hook wording and .mcp.json are at LF in the repository and .gitattributes sets eol=lf on them" gitattributes_keeps_lf
 ok "the plugin's version is at least 0.36.1, the release of the Windows header script" version_at_least "$STD" 0.36.1
-ok "the release note of 0.36.1 names sh, the CR and .gitattributes" bash -c 'l=$(grep -F "\`alynki\` 0.36.1:" README.md); for w in "`sh`" "CR LF" .gitattributes; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
+ok "the release note of 0.36.1 names sh, the CR and .gitattributes" bash -c 'l=$(grep -F "\`alynki\` 0.36.1:" README.md); for w in "\`sh\`" "CR LF" .gitattributes; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
 ok "both READMEs say the header script runs through sh and name .gitattributes" bash -c 'for f in README.md alynki-plugin/README.md; do grep -qF "bin/headers.sh\" \"\${CLAUDE_CONFIG_DIR:-}\"" $f || grep -qF "through \`sh\`" $f || exit 1; done'
+
+# One requirements table in each README (alynki/alynki#4627): by client, and the inline mentions of jq point to it.
+README_FILES="README.md alynki-plugin/README.md"
+# readme_body <file>: the README without its release notes (which may quote any wording).
+readme_body() { awk '/^## Release notes/ {skip=1; next} /^## / {skip=0} !skip' "$1"; }
+requirements_table() { awk '/^## Requirements$/ {on=1; next} /^## / {on=0} on' "$1"; }
+each_readme_has_one_requirements_section() {
+  local f
+  for f in $README_FILES; do
+    [ "$(grep -c '^## Requirements$' "$f")" -eq 1 ] || return 1
+  done
+}
+ok "each README has exactly one Requirements section" each_readme_has_one_requirements_section
+requirements_table_names_each_client() {
+  local f t
+  for f in $README_FILES; do
+    t=$(requirements_table "$f")
+    [ "$(printf '%s\n' "$t" | grep -c '^| ')" -eq 5 ] || return 1
+    printf '%s\n' "$t" | grep -E '^\| Claude Code \| `jq`' >/dev/null &&
+      printf '%s\n' "$t" | grep -E '^\| Antigravity CLI set-up .*\| `jq` \|' >/dev/null &&
+      printf '%s\n' "$t" | grep -E '^\| Cursor set-up .*hook .*\| `jq` \|' >/dev/null &&
+      printf '%s\n' "$t" | grep -E '^\| Codex CLI, GitHub Copilot, Grok Build, VS Code \| Nothing extra' >/dev/null || return 1
+  done
+}
+ok "the table names jq for Claude Code, the Antigravity set-up and the Cursor set-up and hook, and nothing extra for the others" requirements_table_names_each_client
+requirements_tables_are_identical() { [ "$(requirements_table README.md)" = "$(requirements_table alynki-plugin/README.md)" ]; }
+ok "the two READMEs carry the same table, word for word" requirements_tables_are_identical
+requirements_table_gives_the_message() {
+  requirements_table README.md | grep -qF 'dependency jq is missing' && requirements_table README.md | grep -qF 'https://jqlang.org/download/' &&
+    requirements_table README.md | grep -qF 'Git for Windows'
+}
+ok "the table gives the message, the download address and Git for Windows for Claude Code on Windows" requirements_table_gives_the_message
+inline_mentions_do_not_restate() {
+  local f
+  for f in $README_FILES; do
+    [ "$(readme_body "$f" | grep -c 'dependency jq is missing')" -eq 1 ] || return 1
+    [ "$(readme_body "$f" | grep -c 'jqlang.org')" -eq 1 ] || return 1
+  done
+}
+ok "the message and the address appear once in each README body, in the table, and nowhere inline" inline_mentions_do_not_restate
+inline_mentions_point_to_the_table() {
+  local f n
+  for f in $README_FILES; do
+    # every other line that names jq, outside the table and the release notes, carries the pointer; the one build
+    # note for the Copilot package (a maintainer's tool, not a client) is the only exception
+    n=$(readme_body "$f" | awk '/^## Requirements$/ {t=1; next} /^## / {t=0} !t' | grep 'jq' | grep -v 'It needs `jq` and `zip`' | grep -vc '(#requirements)')
+    [ "$n" -eq 0 ] || return 1
+  done
+  [ "$(readme_body README.md | awk '/^## Requirements$/ {t=1; next} /^## / {t=0} !t' | grep -c '(#requirements)')" -ge 3 ] &&
+    [ "$(readme_body alynki-plugin/README.md | awk '/^## Requirements$/ {t=1; next} /^## / {t=0} !t' | grep -c '(#requirements)')" -ge 3 ]
+}
+ok "each inline mention of jq (Antigravity, Cursor, header helper) points to the Requirements section" inline_mentions_point_to_the_table
+ok "the plugin's version is at least 0.36.2, the release of the requirements table" version_at_least "$STD" 0.36.2
+ok "the release note of 0.36.2 names the Requirements section and jq" bash -c 'l=$(grep -F "\`alynki\` 0.36.2:" README.md); for w in Requirements "\`jq\`"; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
 
 # The floor in the workflow is the real total, this assertion included: raising assertions without raising it, or lowering it, fails here.
 floor_is_the_real_total() { [ "$(sed -n 's/.*SETUP_CHECK_FLOOR: "\([0-9]*\)".*/\1/p' .github/workflows/setup-skill.yml)" -eq "$1" ]; }
