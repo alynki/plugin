@@ -933,7 +933,7 @@ ok "the Grok setup skill runs only when the user invokes it" grok_skill_is_user_
 ok "both READMEs give the Grok install command and no longer raise the output limit" readmes_cover_grok
 
 # list_connection_tools (alynki/alynki#4037): the tool reads only, so it joins the allowed list, never the asking one, and every client's setup
-# writes it once and changes nothing on a second run. The pinned credential's eight tools are unchanged.
+# writes it once and changes nothing on a second run. The pinned credential's seven tools (V2.5.34, alynki/alynki#4552) do not list it.
 NEWTOOL=list_connection_tools
 new_tool_is_allowed_not_asked() {
   [ "$(grep -cx "$NEWTOOL" "$LIST")" -eq 1 ] && ! grep -qx "$NEWTOOL" "$ASKLIST" && [ "$(sort "$LIST")" = "$(cat "$LIST")" ]
@@ -994,12 +994,12 @@ the_allowed_count_is_said_in_the_texts() {
 }
 ok "no text outside the release notes says 37 allowed tools" no_stale_allowed_count
 ok "the skills, both READMEs and the hook text say 38 allowed tools" the_allowed_count_is_said_in_the_texts
-pinned_eight_are_unchanged() {
+pinned_seven_without_save_context() {
   local b
   b=$(awk '/^- \*\*Pinned\*\*/ { on = 1; print; next } /^- \*\*Interactive\*\*/ { on = 0 } on' README.md)
-  printf '%s' "$b" | grep -qF 'exactly' && printf '%s' "$b" | grep -qF '**eight tools**' && ! printf '%s' "$b" | grep -qF "$NEWTOOL" && grep -qF 'Pinned token, an agent: 8 tools, no prompts' README.md
+  printf '%s' "$b" | grep -qF 'exactly' && printf '%s' "$b" | grep -qF '**seven tools**' && ! printf '%s' "$b" | grep -qF '**eight tools**' && ! printf '%s' "$b" | grep -qF "$NEWTOOL" && ! printf '%s' "$b" | grep -qF 'load_context`, `save_context`' && grep -qF 'Pinned token, an agent: 7 tools, no prompts' README.md
 }
-ok "the README's pinned credential still has eight tools and does not list list_connection_tools" pinned_eight_are_unchanged
+ok "the README's pinned credential has seven tools, lists neither save_context nor list_connection_tools among them (alynki/alynki#4552)" pinned_seven_without_save_context
 ok "the README names list_connection_tools among the interactive tools" grep -qF "\`$NEWTOOL\`" README.md
 
 # Input checks, output checks and steps executed by a connection (alynki/alynki#4042): both READMEs say what the server's tool descriptions say.
@@ -1046,6 +1046,233 @@ ok "the README's counts are the lists' counts (allowed plus asking is the intera
 ok "the standard plugin's version is at least 0.35.0, the release of input checks and list_connection_tools" version_at_least "$STD" 0.35.0
 ok "every manifest carries the Claude manifest's version" bash -c 'v=$(jq -r .version '"$STD"'); for f in .codex-plugin/plugin.json .grok-plugin/plugin.json alynki-plugin/.antigravity-plugin/plugin.json alynki-plugin/.cursor-plugin/plugin.json alynki-plugin/plugin.json; do [ "$(jq -r .version $f)" = "$v" ] || exit 1; done'
 ok "the release note of 0.35.0 names the new tool and the renamed lists" bash -c 'grep -F "\`alynki\` 0.35.0:" README.md | grep -qF list_connection_tools && grep -F "\`alynki\` 0.35.0:" README.md | grep -qF input_checks && grep -F "\`alynki\` 0.35.0:" README.md | grep -qF output_checks'
+
+# The three scripts that need jq check it first (alynki/alynki#4625): without it, the one wording and the download
+# address on stderr, nothing written, exit 1 for the two set-up scripts and 2 for cursor/ask.sh (Cursor fails open on
+# any other non-zero exit, and runs the tool unasked).
+CURSET=alynki-plugin/cursor/setup.sh
+CURASK=alynki-plugin/cursor/ask.sh
+# nojq_run <script> <stdin>: runs the script under /bin/sh with a PATH that holds no jq and a fresh HOME.
+# NOJQ_HOME, NOJQ_CODE, NOJQ_ERR and NOJQ_OUT are set for the caller to read.
+nojq_run() {
+  local d
+  d=$(mktemp -d) || return 1
+  mkdir "$d/home" "$d/empty"
+  NOJQ_CODE=0
+  printf '%s' "${2:-}" | HOME="$d/home" PATH="$d/empty" /bin/sh "$PWD/$1" >"$d/out" 2>"$d/err" || NOJQ_CODE=$?
+  NOJQ_ERR=$(cat "$d/err")
+  NOJQ_OUT=$(cat "$d/out")
+  NOJQ_HOME=$(find "$d/home" | wc -l | tr -d ' ')
+  rm -rf "$d"
+}
+says_jq_missing() { printf '%s\n' "$NOJQ_ERR" | grep -qxF 'dependency jq is missing' && printf '%s\n' "$NOJQ_ERR" | grep -qF 'https://jqlang.org/download/'; }
+nojq_stops() { nojq_run "$1" && [ "$NOJQ_CODE" -eq "$2" ] && says_jq_missing && [ "$NOJQ_HOME" -eq 1 ] && [ -z "$NOJQ_OUT" ]; }
+ok "without jq, setup-antigravity.sh prints dependency jq is missing and the address on stderr, writes nothing and exits 1" nojq_stops "$AGYSET" 1
+ok "without jq, cursor/setup.sh prints dependency jq is missing and the address on stderr, writes nothing and exits 1" nojq_stops "$CURSET" 1
+ok "without jq, cursor/ask.sh prints dependency jq is missing and the address on stderr, prints no answer and exits 2 (a call is blocked, never run unasked)" nojq_stops "$CURASK" 2
+nojq_never_one() { nojq_run "$CURASK" '{"tool_name":"grant_principal","mcp_server_name":"plugin-alynki-alynki"}' && [ "$NOJQ_CODE" -ne 1 ] && [ "$NOJQ_CODE" -ne 0 ]; }
+ok "without jq, cursor/ask.sh never exits 0 or 1, which Cursor treats as no objection" nojq_never_one
+with_jq_ask_prints_the_answer() {
+  local out
+  out=$(printf '{"tool_name":"grant_principal","mcp_server_name":"plugin-alynki-alynki"}' | sh "$CURASK") &&
+    [ "$(printf '%s' "$out" | jq -r .permission)" = "ask" ] &&
+    [ "$(printf '{"tool_name":"load_context","mcp_server_name":"plugin-alynki-alynki"}' | sh "$CURASK")" = "{}" ]
+}
+ok "with jq, cursor/ask.sh asks for an access-changing tool and prints {} for another, as before" with_jq_ask_prints_the_answer
+with_jq_scripts_run() {
+  local h
+  h=$(mktemp -d) || return 1
+  HOME=$h sh "$AGYSET" >/dev/null 2>"$h/err1" && [ ! -s "$h/err1" ] && [ -f "$h/.gemini/antigravity-cli/settings.json" ] &&
+    HOME=$h sh "$CURSET" >/dev/null 2>"$h/err2" && [ ! -s "$h/err2" ] && [ -f "$h/.cursor/permissions.json" ]
+  local rc=$?
+  rm -rf "$h"
+  return $rc
+}
+ok "with jq, the two set-up scripts write their settings file and say nothing on stderr" with_jq_scripts_run
+jq_check_comes_first() {
+  local f
+  for f in "$AGYSET" "$CURSET" "$CURASK"; do
+    [ "$(grep -v '^#' "$f" | grep -v '^$' | sed -n 2p)" = 'if ! command -v jq >/dev/null 2>&1; then' ] || return 1
+  done
+}
+ok "each of the three scripts checks jq before any other command" jq_check_comes_first
+readmes_name_jq_message() {
+  local f
+  for f in README.md alynki-plugin/README.md; do
+    grep -qF 'dependency jq is missing' "$f" && grep -qF 'https://jqlang.org/download/' "$f" || return 1
+  done
+}
+ok "both READMEs name jq as required for the three scripts, with the message and the address" readmes_name_jq_message
+ok "the plugin's version is at least 0.36.0, the release of the jq check" version_at_least "$STD" 0.36.0
+ok "the release note of 0.36.0 names the three scripts and the message" bash -c 'l=$(grep -F "\`alynki\` 0.36.0:" README.md); for w in setup-antigravity.sh cursor/setup.sh cursor/ask.sh "dependency jq is missing"; do printf "%s" "$l" | grep -qF "$w" || exit 1; done'
+
+# A person's own Claude Code session on Windows (alynki/alynki#4686): .mcp.json runs headers.sh through sh with the
+# settings folder as its first argument, the script strips the CR a Windows jq adds and tolerates its own CR LF
+# endings, and .gitattributes keeps every .sh at LF.
+MCPJSON=alynki-plugin/.mcp.json
+HELPER_HOME=
+# helper_run <settings folder or "-" for none> [env assignments...]: runs the headersHelper string of .mcp.json as
+# written, through sh -c, with CLAUDE_PLUGIN_ROOT set (to a path with a space) and CLAUDE_CONFIG_DIR as the caller says.
+helper_run() {
+  local d cmd root=$1; shift
+  d=$(mktemp -d) || return 1
+  mkdir "$d/plugin root" && cp -R alynki-plugin/bin "$d/plugin root/bin"
+  cmd=$(jq -r '.alynki.headersHelper' "$MCPJSON")
+  HELPER_OUT=$(env -u CLAUDE_CONFIG_DIR CLAUDE_PLUGIN_ROOT="$d/plugin root" HOME="$d/nohome" "$@" sh -c "$cmd" 2>"$d/err")
+  HELPER_ERR=$(cat "$d/err")
+  rm -rf "$d"
+}
+settings_dir() { local d; d=$(mktemp -d) && settings_with "$1" >"$d/settings.json" && printf '%s' "$d"; }
+mcp_helper_runs_through_sh() {
+  [ "$(jq -r '.alynki.headersHelper | startswith("sh \"${CLAUDE_PLUGIN_ROOT}/bin/headers.sh\" ")' "$MCPJSON")" = true ] &&
+    [ "$(jq -r '.alynki.headersHelper | endswith("\"${CLAUDE_CONFIG_DIR:-}\"")' "$MCPJSON")" = true ] &&
+    [ "$(jq -r '[.alynki.headersHelper | contains("\\"), contains(".exe"), contains("powershell"), contains("cmd")] | any' "$MCPJSON")" = false ]
+}
+ok ".mcp.json runs the header script through sh with the settings folder as its argument, one command for every system" mcp_helper_runs_through_sh
+helper_gets_the_token_from_the_argument() {
+  local s; s=$(settings_dir '{"token":"tok-w","model":"claude-sonnet-5-5"}') || return 1
+  # CLAUDE_CONFIG_DIR is set to the folder for the helper command: the argument is its expansion
+  helper_run x CLAUDE_CONFIG_DIR="$s"
+  rm -rf "$s"
+  [ "$(printf '%s' "$HELPER_OUT" | jq -cS .)" = '{"Authorization":"Bearer tok-w","X-Alynki-Model":"claude-sonnet-5-5"}' ] && [ -z "$HELPER_ERR" ]
+}
+ok ".mcp.json's command, run as written from a folder with a space, returns the token and model headers" helper_gets_the_token_from_the_argument
+helper_argument_beats_the_environment() {
+  local s e; s=$(settings_dir '{"token":"from-arg"}') && e=$(settings_dir '{"token":"from-env"}') || return 1
+  out=$(env -u CLAUDE_CONFIG_DIR CLAUDE_CONFIG_DIR="$e" sh alynki-plugin/bin/headers.sh "$s")
+  rm -rf "$s" "$e"
+  [ "$(printf '%s' "$out" | jq -r .Authorization)" = "Bearer from-arg" ]
+}
+ok "the settings folder given as the first argument wins over CLAUDE_CONFIG_DIR" helper_argument_beats_the_environment
+helper_empty_argument_uses_the_environment() {
+  local e; e=$(settings_dir '{"token":"from-env"}') || return 1
+  out=$(CLAUDE_CONFIG_DIR="$e" sh alynki-plugin/bin/headers.sh "")
+  rm -rf "$e"
+  [ "$(printf '%s' "$out" | jq -r .Authorization)" = "Bearer from-env" ]
+}
+ok "an empty first argument (Claude Code's unset variable) falls back to CLAUDE_CONFIG_DIR" helper_empty_argument_uses_the_environment
+helper_without_any_folder_uses_home() {
+  local h; h=$(mktemp -d) && mkdir "$h/.claude" && settings_with '{"token":"from-home"}' >"$h/.claude/settings.json" || return 1
+  out=$(env -u CLAUDE_CONFIG_DIR HOME="$h" sh alynki-plugin/bin/headers.sh "")
+  rm -rf "$h"
+  [ "$(printf '%s' "$out" | jq -r .Authorization)" = "Bearer from-home" ]
+}
+ok "with no argument and no CLAUDE_CONFIG_DIR the script reads ~/.claude/settings.json as before" helper_without_any_folder_uses_home
+helper_empty_folder_sends_no_header() {
+  local d; d=$(mktemp -d) || return 1
+  out=$(env -u CLAUDE_CONFIG_DIR sh alynki-plugin/bin/headers.sh "$d"); rm -rf "$d"
+  [ "$out" = "{}" ]
+}
+ok "an argument naming a folder with no settings.json prints {} (the sign-in follows)" helper_empty_folder_sends_no_header
+# A Windows jq ends every line with CR LF: a wrapper that does the same, on the PATH ahead of the real one.
+windows_jq_dir() {
+  local d real; d=$(mktemp -d) || return 1; real=$(command -v jq)
+  printf '#!/bin/sh\n%s "$@" | sed "s/\\$/\\r/"\n' "$real" >"$d/jq" && chmod +x "$d/jq" && printf '%s' "$d"
+}
+helper_output_is_clean_with_a_windows_jq() {
+  local w s; w=$(windows_jq_dir) && s=$(settings_dir '{"token":"tok-w","model":"claude-sonnet-5-5"}') || return 1
+  # the wrapper really does end lines with CR, or this test proves nothing
+  printf '{}' | PATH="$w:$PATH" jq -r . | grep -q "$(printf '\r')" || return 1
+  out=$(PATH="$w:$PATH" sh alynki-plugin/bin/headers.sh "$s")
+  rm -rf "$w" "$s"
+  [ "$(printf '%s' "$out" | tr -d '\n' | grep -c "$(printf '\r')")" -eq 0 ] &&
+    [ "$(printf '%s' "$out" | jq -cS .)" = '{"Authorization":"Bearer tok-w","X-Alynki-Model":"claude-sonnet-5-5"}' ]
+}
+ok "with a jq that ends its lines with CR LF the header JSON carries no CR, the token is exact and the model is kept" helper_output_is_clean_with_a_windows_jq
+helper_runs_from_a_crlf_checkout() {
+  local d s; d=$(mktemp -d) && s=$(settings_dir '{"token":"tok-w","model":"claude-sonnet-5-5"}') || return 1
+  sed 's/$/\r/' alynki-plugin/bin/headers.sh >"$d/headers.sh"
+  grep -q "$(printf '\r')" "$d/headers.sh" || return 1
+  out=$(sh "$d/headers.sh" "$s" 2>"$d/err")
+  err=$(cat "$d/err"); rm -rf "$d" "$s"
+  [ "$(printf '%s' "$out" | jq -cS .)" = '{"Authorization":"Bearer tok-w","X-Alynki-Model":"claude-sonnet-5-5"}' ] && [ -z "$err" ]
+}
+ok "the header script checked out with CR LF endings prints the same headers and nothing on stderr" helper_runs_from_a_crlf_checkout
+crlf_copy_without_the_tolerance_fails() {
+  local d; d=$(mktemp -d) || return 1
+  grep -v 'tr -d "\\r" <"\$0"' alynki-plugin/bin/headers.sh | sed 's/$/\r/' >"$d/headers.sh"
+  ! sh "$d/headers.sh" "$d" >/dev/null 2>&1
+  local rc=$?; rm -rf "$d"; return $rc
+}
+ok "the same CR LF copy without the script's own tolerance fails, so the test above exercises it" crlf_copy_without_the_tolerance_fails
+hook_output_is_the_same_with_crlf_wording() {
+  local d; d=$(mktemp -d) && mkdir "$d/hooks" || return 1
+  cp alynki-plugin/hooks/session-start.sh "$d/hooks/" && sed 's/$/\r/' alynki-plugin/hooks/load-first.md >"$d/hooks/load-first.md"
+  [ "$(sh "$d/hooks/session-start.sh" claude session)" = "$(sh alynki-plugin/hooks/session-start.sh claude session)" ] &&
+    [ "$(sh "$d/hooks/session-start.sh" cursor subagent)" = "$(sh alynki-plugin/hooks/session-start.sh cursor subagent)" ]
+  local rc=$?; rm -rf "$d"; return $rc
+}
+ok "the hook script prints the same JSON when the wording file has CR LF endings" hook_output_is_the_same_with_crlf_wording
+gitattributes_keeps_lf() {
+  local f
+  [ "$(git ls-files '*.sh' | wc -l | tr -d ' ')" -ge 10 ] || return 1
+  for f in $(git ls-files '*.sh' '*.txt' alynki-plugin/hooks/load-first.md alynki-plugin/.mcp.json); do
+    [ "$(git check-attr eol -- "$f" | sed 's/.*: //')" = lf ] || return 1
+    ! grep -q "$(printf '\r')" "$f" || return 1
+  done
+}
+ok "every .sh file, the tool lists, the hook wording and .mcp.json are at LF in the repository and .gitattributes sets eol=lf on them" gitattributes_keeps_lf
+ok "the plugin's version is at least 0.36.1, the release of the Windows header script" version_at_least "$STD" 0.36.1
+ok "the release note of 0.36.1 names sh, the CR and .gitattributes" bash -c 'l=$(grep -F "\`alynki\` 0.36.1:" README.md); for w in "\`sh\`" "CR LF" .gitattributes; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
+ok "both READMEs say the header script runs through sh and name .gitattributes" bash -c 'for f in README.md alynki-plugin/README.md; do grep -qF "bin/headers.sh\" \"\${CLAUDE_CONFIG_DIR:-}\"" $f || grep -qF "through \`sh\`" $f || exit 1; done'
+
+# One requirements table in each README (alynki/alynki#4627): by client, and the inline mentions of jq point to it.
+README_FILES="README.md alynki-plugin/README.md"
+# readme_body <file>: the README without its release notes (which may quote any wording).
+readme_body() { awk '/^## Release notes/ {skip=1; next} /^## / {skip=0} !skip' "$1"; }
+requirements_table() { awk '/^## Requirements$/ {on=1; next} /^## / {on=0} on' "$1"; }
+each_readme_has_one_requirements_section() {
+  local f
+  for f in $README_FILES; do
+    [ "$(grep -c '^## Requirements$' "$f")" -eq 1 ] || return 1
+  done
+}
+ok "each README has exactly one Requirements section" each_readme_has_one_requirements_section
+requirements_table_names_each_client() {
+  local f t
+  for f in $README_FILES; do
+    t=$(requirements_table "$f")
+    [ "$(printf '%s\n' "$t" | grep -c '^| ')" -eq 5 ] || return 1
+    printf '%s\n' "$t" | grep -E '^\| Claude Code \| `jq`' >/dev/null &&
+      printf '%s\n' "$t" | grep -E '^\| Antigravity CLI set-up .*\| `jq` \|' >/dev/null &&
+      printf '%s\n' "$t" | grep -E '^\| Cursor set-up .*hook .*\| `jq` \|' >/dev/null &&
+      printf '%s\n' "$t" | grep -E '^\| Codex CLI, GitHub Copilot, Grok Build, VS Code \| Nothing extra' >/dev/null || return 1
+  done
+}
+ok "the table names jq for Claude Code, the Antigravity set-up and the Cursor set-up and hook, and nothing extra for the others" requirements_table_names_each_client
+requirements_tables_are_identical() { [ "$(requirements_table README.md)" = "$(requirements_table alynki-plugin/README.md)" ]; }
+ok "the two READMEs carry the same table, word for word" requirements_tables_are_identical
+requirements_table_gives_the_message() {
+  requirements_table README.md | grep -qF 'dependency jq is missing' && requirements_table README.md | grep -qF 'https://jqlang.org/download/' &&
+    requirements_table README.md | grep -qF 'Git for Windows'
+}
+ok "the table gives the message, the download address and Git for Windows for Claude Code on Windows" requirements_table_gives_the_message
+inline_mentions_do_not_restate() {
+  local f
+  for f in $README_FILES; do
+    [ "$(readme_body "$f" | grep -c 'dependency jq is missing')" -eq 1 ] || return 1
+    [ "$(readme_body "$f" | grep -c 'jqlang.org')" -eq 1 ] || return 1
+  done
+}
+ok "the message and the address appear once in each README body, in the table, and nowhere inline" inline_mentions_do_not_restate
+inline_mentions_point_to_the_table() {
+  local f n
+  for f in $README_FILES; do
+    # every other line that names jq, outside the table and the release notes, carries the pointer; the one build
+    # note for the Copilot package (a maintainer's tool, not a client) is the only exception
+    n=$(readme_body "$f" | awk '/^## Requirements$/ {t=1; next} /^## / {t=0} !t' | grep 'jq' | grep -v 'It needs `jq` and `zip`' | grep -vc '(#requirements)')
+    [ "$n" -eq 0 ] || return 1
+  done
+  [ "$(readme_body README.md | awk '/^## Requirements$/ {t=1; next} /^## / {t=0} !t' | grep -c '(#requirements)')" -ge 3 ] &&
+    [ "$(readme_body alynki-plugin/README.md | awk '/^## Requirements$/ {t=1; next} /^## / {t=0} !t' | grep -c '(#requirements)')" -ge 3 ]
+}
+ok "each inline mention of jq (Antigravity, Cursor, header helper) points to the Requirements section" inline_mentions_point_to_the_table
+ok "the plugin's version is at least 0.36.2, the release of the requirements table" version_at_least "$STD" 0.36.2
+ok "the release note of 0.36.2 names the Requirements section and jq" bash -c 'l=$(grep -F "\`alynki\` 0.36.2:" README.md); for w in Requirements "\`jq\`"; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
+
+# An agent holds seven tools (alynki/alynki#4552): save_context is not served to a pinned credential; a person's session keeps it.
+ok "the plugin's version is at least 0.36.3, the release of the agent's seven tools" version_at_least "$STD" 0.36.3
+ok "the release note of 0.36.3 says seven tools and that a person's session keeps save_context" bash -c 'l=$(grep -F "\`alynki\` 0.36.3:" README.md); for w in "seven tools" "save_context" "person"; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
 
 # The floor in the workflow is the real total, this assertion included: raising assertions without raising it, or lowering it, fails here.
 floor_is_the_real_total() { [ "$(sed -n 's/.*SETUP_CHECK_FLOOR: "\([0-9]*\)".*/\1/p' .github/workflows/setup-skill.yml)" -eq "$1" ]; }

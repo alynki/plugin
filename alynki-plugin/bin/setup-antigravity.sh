@@ -9,13 +9,18 @@
 # name alynki (or a wildcard) that lets one of the seven run unprompted: it is not this plugin's to remove. Other keys and entries are kept; running it twice leaves the
 # file byte-identical. Needs jq. Run: sh bin/setup-antigravity.sh
 set -eu
+# jq is checked before anything else; without it nothing is read or written (alynki/alynki#4625).
+if ! command -v jq >/dev/null 2>&1; then
+  echo "dependency jq is missing" >&2
+  echo "jq: https://jqlang.org/download/" >&2
+  exit 1
+fi
 SERVER=alynki_alynki
 here=$(cd "$(dirname "$0")" && pwd)
 list=$here/../tools.txt
 asklist=$here/../ask-tools.txt
 [ -r "$list" ] || { echo "setup-antigravity: cannot read $list" >&2; exit 1; }
 [ -r "$asklist" ] || { echo "setup-antigravity: cannot read $asklist" >&2; exit 1; }
-command -v jq >/dev/null 2>&1 || { echo "setup-antigravity: jq is required" >&2; exit 1; }
 dir=${HOME:?HOME is not set}/.gemini/antigravity-cli
 file=$dir/settings.json
 mkdir -p "$dir"
