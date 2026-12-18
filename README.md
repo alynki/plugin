@@ -439,6 +439,7 @@ A session started afterwards works with no reinstall; a controller checks again 
 
 ## Release notes
 
+- `alynki` 0.36.4: the Microsoft 365 Copilot tool files offer the `owner` role in `grant_principal` and `invite_principal`, regenerated from the live server with `copilot/gen-tools.sh`, which also picked up the server's current descriptions of `create_principal_agent` and `save_context`. `copilot/gen-tools.sh --check <token-file>` compares the committed files with the live server, writes nothing, and fails naming each tool that differs. The Microsoft 365 Copilot package is 1.0.14. No tool or prompt added; the counts are those of 0.36.3.
 - `alynki` 0.36.3: an agent holds seven tools, not eight: `save_context` is no longer served to a pinned credential, so only a person's session writes context (the diagram and the Pinned paragraph above say seven). A person's session is unchanged: 45 tools and 44 prompts, 38 allowed tools in `tools.txt` (which serves people's sessions in every client, so it still lists `save_context`), the seven in `ask-tools.txt`, and the Microsoft 365 Copilot tool files, which are a person's own sign-in. No tool or prompt added.
 - `alynki` 0.36.2: one Requirements section with a table by client in both READMEs (Claude Code, the Antigravity set-up and the Cursor set-up and hook need `jq`; the others nothing extra); the inline mentions of `jq` point to it. No change to a script. No tool or prompt added.
 - `alynki` 0.36.1: the header script works for a person's own Claude Code session on Windows. `.mcp.json` runs it through `sh` and passes the settings folder as its argument; the script strips the CR that a Windows `jq` adds and runs from a checkout with CR LF endings; `.gitattributes` keeps every `.sh` file, the tool lists, the hook wording and the JSON files at LF. Nothing changes on macOS or Linux. No tool or prompt added.
@@ -469,7 +470,7 @@ declarative agent (v1.6) and the API plugin (v2.4), whose runtime is a `RemoteMC
 `mcp-tools.json` holds their definitions, because Copilot's dynamic discovery calls `tools/list` before
 sign-in, `mcp.alynki.com` answers it with 401, and so no tool appears and nothing prompts the sign-in.
 `copilot/gen-tools.sh <token-file>` regenerates `mcp-tools.json` from the live server with an interactive
-token read from a file, and refuses if the server's tools differ from the plugin's tool list. The agent's instructions say to call
+token read from a file, and refuses if the server's tools differ from the plugin's tool list; with `--check` first it writes nothing and fails, naming each tool, when the committed files have drifted from the live server. The agent's instructions say to call
 `load_context` first, paged to completion, as the other clients do. To work a run ("Work my next ready Alynki run until the end"), they name the whole
 chain in one reply: `load_context`, `list_runs`, `start_run`, then each `next` the server returns (`load_step`,
 `save_run`, `load_check`, `save_check`) until `stop`, then `load_run`. Microsoft 365 Copilot with a Copilot licence

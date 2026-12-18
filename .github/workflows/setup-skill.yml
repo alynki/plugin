@@ -20,5 +20,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: The setup skill's ask rules, and the README
         env:
-          SETUP_CHECK_FLOOR: "226"
+          SETUP_CHECK_FLOOR: "230"
         run: scripts/check-setup-skill.sh

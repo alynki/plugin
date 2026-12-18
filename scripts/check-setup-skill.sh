@@ -634,6 +634,12 @@ ok "the Copilot agent works a whole run in one prompt: the chain of eight functi
 ok "the plugin's runtime is one RemoteMCPServer at https://mcp.alynki.com/mcp, the url the MCP files carry" copilot_runtime_url
 ok "the plugin's auth is OAuthPluginVault with the placeholder reference_id (the real id is never committed)" copilot_auth_is_the_vault
 ok "the plugin pins its tools: functions, run_for_functions and mcp-tools.json name the same tools, each with a description and inputSchema" copilot_tools_are_pinned
+# The owner role (alynki/alynki#4757): the pinned Copilot schemas offer owner wherever the server grants a role, and the
+# generator has a --check mode that compares with the live server (it needs an interactive token, so it runs by hand).
+ok "the Copilot tool schemas offer the owner role in grant_principal and invite_principal" jq -e '[.tools[] | select(.name == "grant_principal" or .name == "invite_principal") | .inputSchema.properties.role.enum | index("owner") != null] | length == 2 and all' "$CP/mcp-tools.json"
+ok "copilot/gen-tools.sh has a --check mode that writes nothing" grep -qF 'if [ "${1:-}" = --check ]; then check=true; shift; fi' copilot/gen-tools.sh
+ok "the plugin's version is at least 0.36.4, the release of the owner role in the Copilot schemas" version_at_least "$STD" 0.36.4
+ok "the Microsoft 365 Copilot package is 1.0.14 or later and the release note names it" bash -c '[ "$(printf "%s\n%s\n" 1.0.14 "$(jq -r .version copilot/manifest.json)" | sort -t. -k1,1n -k2,2n -k3,3n | head -n1)" = 1.0.14 ] && grep -F "\`alynki\` 0.36.4:" README.md | grep -qF "1.0.14"'
 ok "the pinned tools are exactly the plugin's tool list" copilot_pinned_tools_are_the_tool_list
 ok "every Copilot function carries a non-empty description, its tool's from mcp-tools.json" copilot_functions_carry_descriptions
 ok "the agent's instructions name load_context, paging to a cursor, within 8000 characters" copilot_instructions_name_load_context
