@@ -1,14 +1,20 @@
 # The ask rules of /alynki:setup, asserted (alynki/alynki#1433). The floor is the
 # real number of assertions in scripts/check-setup-skill.sh: raise it with the
 # assertions added, never lower it.
+# The tests run on CI at most once per release (alynki/alynki#4768, the founder's decision of 2026-12-17): only on the
+# `labeled` event of the label `full-suite`, on a pull request into main, which release-pr-open.sh applies when it
+# creates the release PR. A work PR into release/** and a push run none of it; the cheap check runs on the Mac before a
+# work PR is marked ready.
 name: setup-skill
 
 on:
-  push:
   pull_request:
+    branches: [main]
+    types: [labeled]
 
 jobs:
   setup-skill:
+    if: github.event.label.name == 'full-suite'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
