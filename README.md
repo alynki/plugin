@@ -518,6 +518,8 @@ The following are **explicitly excluded** and must never be added: VISION, archi
 feature specifications, the risk register, competitor analysis, anything carrying
 a confidentiality banner. CI greps every push for the banner and fails the build if one appears.
 
+The other two CI checks, `codex-hooks` and `setup-skill`, run at most once per release: only when the label `full-suite` is put on a pull request into `main`, which the release PR's opening does. A work PR into a release branch runs the banner grep and `issue-link` alone; run `scripts/check-setup-skill.sh` (and `scripts/check-codex-hooks.py .` with Codex installed) on your machine before marking it ready.
+
 Nothing customer-specific may appear in the plugin either. The plugin is identical for every
 installer; a node label or tenant name in these files would leak one customer's structure to all
 others.
