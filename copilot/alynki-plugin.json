@@ -15,8 +15,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Create in Alynki",
-          "body": "Alynki will create this item in your governed tree. A first call previews it; nothing is created until it is confirmed."
+          "title": "Add a check",
+          "body": "Do you want to allow Alynki to add a check to this step? It applies at once, and new runs may not start until the check's rule is written."
         }
       }
     },
@@ -26,8 +26,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change an inherited check",
-          "body": "This creates, moves or permanently deletes a shared inherited check that workflows borrow from. A first call previews; the change happens on confirm."
+          "title": "Create a shared check",
+          "body": "Do you want to allow Alynki to create a shared check and any missing parents? A preview comes first. Everyone in your organisation can read it."
         }
       }
     },
@@ -37,8 +37,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Create in Alynki",
-          "body": "Alynki will create this item in your governed tree. A first call previews it; nothing is created until it is confirmed."
+          "title": "Create items",
+          "body": "Do you want to allow Alynki to create new items in your organisation's tree? Any missing parent items are created too."
         }
       }
     },
@@ -48,8 +48,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change an agent",
-          "body": "Creates, renames or revokes an agent credential acting as you."
+          "title": "Create an agent",
+          "body": "Do you want to allow Alynki to create an agent that acts as you in one part of your organisation? A preview comes first. It runs once linked in the app."
         }
       }
     },
@@ -60,7 +60,7 @@
         "confirmation": {
           "type": "AdaptiveCard",
           "title": "Create a run",
-          "body": "Creates a run. Preview first; applied on confirm."
+          "body": "Do you want to allow Alynki to create a run of this workflow? A preview comes first. Unless it is assigned to you, an agent may start on it at once."
         }
       }
     },
@@ -70,8 +70,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Create in Alynki",
-          "body": "Alynki will create this item in your governed tree. A first call previews it; nothing is created until it is confirmed."
+          "title": "Add a step",
+          "body": "Do you want to allow Alynki to add a step to this workflow? It applies at once, and a step with a connection can act outside Alynki on new runs."
         }
       }
     },
@@ -81,8 +81,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Create in Alynki",
-          "body": "Alynki will create this item in your governed tree. A first call previews it; nothing is created until it is confirmed."
+          "title": "Create a trigger",
+          "body": "Do you want to allow Alynki to create a trigger on this workflow? A preview comes first. It can then start runs by itself or make new runs wait."
         }
       }
     },
@@ -92,8 +92,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Create in Alynki",
-          "body": "Alynki will create this item in your governed tree. A first call previews it; nothing is created until it is confirmed."
+          "title": "Create a workflow",
+          "body": "Do you want to allow Alynki to create this workflow and everything listed in it? A preview comes first. Its triggers can later start runs by themselves."
         }
       }
     },
@@ -103,8 +103,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change an inherited check",
-          "body": "This creates, moves or permanently deletes a shared inherited check that workflows borrow from. A first call previews; the change happens on confirm."
+          "title": "Delete a shared check",
+          "body": "Do you want to allow Alynki to permanently delete this shared check? A preview comes first. Once deleted, it cannot be restored."
         }
       }
     },
@@ -114,8 +114,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Delete from Alynki",
-          "body": "Permanently deletes this item. This cannot be undone."
+          "title": "Delete an item",
+          "body": "Do you want to allow Alynki to permanently delete a node, step, check or trigger and its text? It happens at once and cannot be undone."
         }
       }
     },
@@ -125,8 +125,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Delete from Alynki",
-          "body": "Permanently deletes this item. This cannot be undone."
+          "title": "Delete a run",
+          "body": "Do you want to allow Alynki to permanently delete this run? A preview comes first. Once deleted, it cannot be restored."
         }
       }
     },
@@ -136,8 +136,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Delete from Alynki",
-          "body": "Permanently deletes this item. This cannot be undone."
+          "title": "Delete a workflow",
+          "body": "Do you want to allow Alynki to permanently delete this workflow and its steps, checks and triggers? A preview comes first. This cannot be undone."
         }
       }
     },
@@ -147,8 +147,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change who has access",
-          "body": "Gives, invites or removes a person's access at this node. They may be emailed. Preview first."
+          "title": "Change a person's access",
+          "body": "Do you want to allow Alynki to change a person's access to an item and everything under it? A preview comes first. Once confirmed, they are emailed."
         }
       }
     },
@@ -158,8 +158,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change who has access",
-          "body": "Gives, invites or removes a person's access at this node. They may be emailed. Preview first."
+          "title": "Invite a person",
+          "body": "Do you want to allow Alynki to invite this person or set their access? A preview comes first. Once confirmed, they are sent an email."
         }
       }
     },
@@ -233,8 +233,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change an inherited check",
-          "body": "This creates, moves or permanently deletes a shared inherited check that workflows borrow from. A first call previews; the change happens on confirm."
+          "title": "Move a shared check",
+          "body": "Do you want to allow Alynki to move this shared check? A preview comes first. Once moved, everyone in your organisation can see its new location."
         }
       }
     },
@@ -244,8 +244,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change Alynki structure",
-          "body": "Moves, renames or reshapes this item, or changes your default starting node."
+          "title": "Move an item",
+          "body": "Do you want to allow Alynki to move this item and everything under it? It happens at once and can change who has access and which rules apply."
         }
       }
     },
@@ -255,8 +255,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change Alynki structure",
-          "body": "Moves, renames or reshapes this item, or changes your default starting node."
+          "title": "Move a workflow",
+          "body": "Do you want to allow Alynki to move this workflow and its runs? A preview comes first. The move can change who has access and which rules apply."
         }
       }
     },
@@ -266,8 +266,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Record run work",
-          "body": "Takes or releases a run lease, or records a step output or check evaluation on a run."
+          "title": "Release a run",
+          "body": "Do you want to allow Alynki to release a run from the person it is assigned to? It reopens, and an agent may pick it up."
         }
       }
     },
@@ -277,8 +277,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change who has access",
-          "body": "Gives, invites or removes a person's access at this node. They may be emailed. Preview first."
+          "title": "Remove a person's access",
+          "body": "Do you want to allow Alynki to remove a person's access, in one area or everywhere? A preview comes first. It may email them and revoke their agents for good."
         }
       }
     },
@@ -288,8 +288,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change an agent",
-          "body": "Creates, renames or revokes an agent credential acting as you."
+          "title": "Revoke an agent",
+          "body": "Do you want to allow Alynki to permanently revoke this agent? A preview comes first. Once revoked, it stops at once and cannot be restored."
         }
       }
     },
@@ -299,8 +299,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change who has access",
-          "body": "Gives, invites or removes a person's access at this node. They may be emailed. Preview first."
+          "title": "Withdraw an invitation",
+          "body": "Do you want to allow Alynki to withdraw this invitation? A preview comes first. The person loses this access, and their invite link may stop working."
         }
       }
     },
@@ -310,8 +310,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Record run work",
-          "body": "Takes or releases a run lease, or records a step output or check evaluation on a run."
+          "title": "Save a check result",
+          "body": "Do you want to allow Alynki to save this check result? Approving or rejecting can send or resend an email, or take another outside action."
         }
       }
     },
@@ -321,8 +321,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Overwrite content",
-          "body": "Replaces the whole body of this node, step or check now. There is no preview."
+          "title": "Replace text",
+          "body": "Do you want to allow Alynki to save this text? It replaces the old text, which is not kept. Long text is sent in parts first."
         }
       }
     },
@@ -332,8 +332,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Record run work",
-          "body": "Takes or releases a run lease, or records a step output or check evaluation on a run."
+          "title": "Save run work",
+          "body": "Do you want to allow Alynki to save work on this run? It replaces earlier text, can clear approvals, and can send an email or act outside Alynki."
         }
       }
     },
@@ -343,8 +343,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change Alynki structure",
-          "body": "Moves, renames or reshapes this item, or changes your default starting node."
+          "title": "Change your starting point",
+          "body": "Do you want to allow Alynki to change your default starting point? Other sessions on this sign-in change too, and it can apply to new ones."
         }
       }
     },
@@ -354,8 +354,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Record run work",
-          "body": "Takes or releases a run lease, or records a step output or check evaluation on a run."
+          "title": "Start a run",
+          "body": "Do you want to allow Alynki to start work on this run? It is held for this chat, taking over from your other sessions, and can be assigned to you."
         }
       }
     },
@@ -365,8 +365,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change Alynki structure",
-          "body": "Moves, renames or reshapes this item, or changes your default starting node."
+          "title": "Rename an item",
+          "body": "Do you want to allow Alynki to rename this item? It happens at once and changes the path of this item and everything under it."
         }
       }
     },
@@ -376,8 +376,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change an agent",
-          "body": "Creates, renames or revokes an agent credential acting as you."
+          "title": "Change your agent",
+          "body": "Do you want to allow Alynki to rename your agent or change when it expires? It happens at once and can reactivate an expired agent."
         }
       }
     },
@@ -387,8 +387,8 @@
       "capabilities": {
         "confirmation": {
           "type": "AdaptiveCard",
-          "title": "Change Alynki structure",
-          "body": "Moves, renames or reshapes this item, or changes your default starting node."
+          "title": "Change a workflow",
+          "body": "Do you want to allow Alynki to change this workflow? A preview comes first. It can permanently delete steps, checks and triggers."
         }
       }
     }

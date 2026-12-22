@@ -1112,15 +1112,16 @@ ok "both READMEs name jq as required for the three scripts, with the message and
 ok "the plugin's version is at least 0.36.0, the release of the jq check" version_at_least "$STD" 0.36.0
 ok "the release note of 0.36.0 names the three scripts and the message" bash -c 'l=$(grep -F "\`alynki\` 0.36.0:" README.md); for w in setup-antigravity.sh cursor/setup.sh cursor/ask.sh "dependency jq is missing"; do printf "%s" "$l" | grep -qF "$w" || exit 1; done'
 
-# A person's own Claude Code session on Windows (alynki/alynki#4686): .mcp.json runs headers.sh through sh with the
-# settings folder as its first argument, the script strips the CR a Windows jq adds and tolerates its own CR LF
-# endings, and .gitattributes keeps every .sh at LF.
+# A person's own Claude Code session on Windows (alynki/alynki#4686): .mcp.json runs headers.sh through sh, naming
+# no variable but CLAUDE_PLUGIN_ROOT (Claude's directory refuses any other there, alynki/alynki#4875), the script reads
+# the settings folder from CLAUDE_CONFIG_DIR (else ~/.claude), still accepts it as an optional first argument, strips
+# the CR a Windows jq adds and tolerates its own CR LF endings, and .gitattributes keeps every .sh at LF.
 MCPJSON=alynki-plugin/.mcp.json
 HELPER_HOME=
-# helper_run <settings folder or "-" for none> [env assignments...]: runs the headersHelper string of .mcp.json as
-# written, through sh -c, with CLAUDE_PLUGIN_ROOT set (to a path with a space) and CLAUDE_CONFIG_DIR as the caller says.
+# helper_run [env assignments...]: runs the headersHelper string of .mcp.json as written, through sh -c, with
+# CLAUDE_PLUGIN_ROOT set (to a path with a space); CLAUDE_CONFIG_DIR is unset and HOME empty unless the caller says.
 helper_run() {
-  local d cmd root=$1; shift
+  local d cmd
   d=$(mktemp -d) || return 1
   mkdir "$d/plugin root" && cp -R alynki-plugin/bin "$d/plugin root/bin"
   cmd=$(jq -r '.alynki.headersHelper' "$MCPJSON")
@@ -1130,19 +1131,25 @@ helper_run() {
 }
 settings_dir() { local d; d=$(mktemp -d) && settings_with "$1" >"$d/settings.json" && printf '%s' "$d"; }
 mcp_helper_runs_through_sh() {
-  [ "$(jq -r '.alynki.headersHelper | startswith("sh \"${CLAUDE_PLUGIN_ROOT}/bin/headers.sh\" ")' "$MCPJSON")" = true ] &&
-    [ "$(jq -r '.alynki.headersHelper | endswith("\"${CLAUDE_CONFIG_DIR:-}\"")' "$MCPJSON")" = true ] &&
+  [ "$(jq -r '.alynki.headersHelper' "$MCPJSON")" = 'sh "${CLAUDE_PLUGIN_ROOT}/bin/headers.sh"' ] &&
+    [ "$(jq -r '.alynki.headersHelper | gsub("\\$\\{CLAUDE_PLUGIN_ROOT\\}"; "") | test("[$%]")' "$MCPJSON")" = false ] &&
     [ "$(jq -r '[.alynki.headersHelper | contains("\\"), contains(".exe"), contains("powershell"), contains("cmd")] | any' "$MCPJSON")" = false ]
 }
-ok ".mcp.json runs the header script through sh with the settings folder as its argument, one command for every system" mcp_helper_runs_through_sh
-helper_gets_the_token_from_the_argument() {
+ok ".mcp.json runs the header script through sh, naming no variable but CLAUDE_PLUGIN_ROOT, one command for every system" mcp_helper_runs_through_sh
+helper_gets_the_token_with_config_dir_set() {
   local s; s=$(settings_dir '{"token":"tok-w","model":"claude-sonnet-5-5"}') || return 1
-  # CLAUDE_CONFIG_DIR is set to the folder for the helper command: the argument is its expansion
-  helper_run x CLAUDE_CONFIG_DIR="$s"
+  helper_run CLAUDE_CONFIG_DIR="$s"
   rm -rf "$s"
   [ "$(printf '%s' "$HELPER_OUT" | jq -cS .)" = '{"Authorization":"Bearer tok-w","X-Alynki-Model":"claude-sonnet-5-5"}' ] && [ -z "$HELPER_ERR" ]
 }
-ok ".mcp.json's command, run as written from a folder with a space, returns the token and model headers" helper_gets_the_token_from_the_argument
+ok ".mcp.json's command, run as written from a folder with a space, returns the token and model headers" helper_gets_the_token_with_config_dir_set
+helper_gets_the_token_from_the_default_folder() {
+  local h; h=$(mktemp -d) && mkdir "$h/.claude" && settings_with '{"token":"tok-h","model":"claude-sonnet-5-5"}' >"$h/.claude/settings.json" || return 1
+  helper_run HOME="$h"
+  rm -rf "$h"
+  [ "$(printf '%s' "$HELPER_OUT" | jq -cS .)" = '{"Authorization":"Bearer tok-h","X-Alynki-Model":"claude-sonnet-5-5"}' ] && [ -z "$HELPER_ERR" ]
+}
+ok ".mcp.json's command returns the token and model headers from ~/.claude when CLAUDE_CONFIG_DIR is unset" helper_gets_the_token_from_the_default_folder
 helper_argument_beats_the_environment() {
   local s e; s=$(settings_dir '{"token":"from-arg"}') && e=$(settings_dir '{"token":"from-env"}') || return 1
   out=$(env -u CLAUDE_CONFIG_DIR CLAUDE_CONFIG_DIR="$e" sh alynki-plugin/bin/headers.sh "$s")
@@ -1156,7 +1163,7 @@ helper_empty_argument_uses_the_environment() {
   rm -rf "$e"
   [ "$(printf '%s' "$out" | jq -r .Authorization)" = "Bearer from-env" ]
 }
-ok "an empty first argument (Claude Code's unset variable) falls back to CLAUDE_CONFIG_DIR" helper_empty_argument_uses_the_environment
+ok "an empty first argument falls back to CLAUDE_CONFIG_DIR" helper_empty_argument_uses_the_environment
 helper_without_any_folder_uses_home() {
   local h; h=$(mktemp -d) && mkdir "$h/.claude" && settings_with '{"token":"from-home"}' >"$h/.claude/settings.json" || return 1
   out=$(env -u CLAUDE_CONFIG_DIR HOME="$h" sh alynki-plugin/bin/headers.sh "")
@@ -1220,7 +1227,7 @@ gitattributes_keeps_lf() {
 ok "every .sh file, the tool lists, the hook wording and .mcp.json are at LF in the repository and .gitattributes sets eol=lf on them" gitattributes_keeps_lf
 ok "the plugin's version is at least 0.36.1, the release of the Windows header script" version_at_least "$STD" 0.36.1
 ok "the release note of 0.36.1 names sh, the CR and .gitattributes" bash -c 'l=$(grep -F "\`alynki\` 0.36.1:" README.md); for w in "\`sh\`" "CR LF" .gitattributes; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
-ok "both READMEs say the header script runs through sh and name .gitattributes" bash -c 'for f in README.md alynki-plugin/README.md; do grep -qF "bin/headers.sh\" \"\${CLAUDE_CONFIG_DIR:-}\"" $f || grep -qF "through \`sh\`" $f || exit 1; done'
+ok "both READMEs say the header script runs through sh and name .gitattributes" bash -c 'for f in README.md alynki-plugin/README.md; do grep -qF "through \`sh\`" $f || exit 1; done'
 
 # One requirements table in each README (alynki/alynki#4627): by client, and the inline mentions of jq point to it.
 README_FILES="README.md alynki-plugin/README.md"
@@ -1279,6 +1286,10 @@ ok "the release note of 0.36.2 names the Requirements section and jq" bash -c 'l
 # An agent holds seven tools (alynki/alynki#4552): save_context is not served to a pinned credential; a person's session keeps it.
 ok "the plugin's version is at least 0.36.3, the release of the agent's seven tools" version_at_least "$STD" 0.36.3
 ok "the release note of 0.36.3 says seven tools and that a person's session keeps save_context" bash -c 'l=$(grep -F "\`alynki\` 0.36.3:" README.md); for w in "seven tools" "save_context" "person"; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
+
+# The header script's command names CLAUDE_PLUGIN_ROOT alone (alynki/alynki#4875).
+ok "the plugin's version is at least 0.36.5, the release of the one-variable header command" version_at_least "$STD" 0.36.5
+ok "the release note of 0.36.5 names CLAUDE_CONFIG_DIR, Windows and signing in" bash -c 'l=$(grep -F "\`alynki\` 0.36.5:" README.md); for w in CLAUDE_CONFIG_DIR Windows "sign in"; do printf "%s" "$l" | grep -qF -- "$w" || exit 1; done'
 
 # The floor in the workflow is the real total, this assertion included: raising assertions without raising it, or lowering it, fails here.
 floor_is_the_real_total() { [ "$(sed -n 's/.*SETUP_CHECK_FLOOR: "\([0-9]*\)".*/\1/p' .github/workflows/setup-skill.yml)" -eq "$1" ]; }
