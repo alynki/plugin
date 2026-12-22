@@ -61,7 +61,7 @@ Key: rectangle, a process or message; diamond, a decision; the boxed group is th
 
 A static `headers.Authorization` key in `.mcp.json` would disable Claude Code's OAuth fallback
 unconditionally, even when its value is empty, so the plugin decides at connection time
-with a `headersHelper` script, which `.mcp.json` runs through `sh` (on Windows, the `sh` of Git for Windows) with Claude Code's settings folder as its argument. The script reads the token with `jq` (see [Requirements](#requirements)), strips the CR that a Windows `jq` adds and accepts its own CR LF line endings; `.gitattributes` keeps every `.sh` file at LF. Without `jq` it emits
+with a `headersHelper` script, which `.mcp.json` runs through `sh` (on Windows, the `sh` of Git for Windows) with no argument. The script reads the token with `jq` (see [Requirements](#requirements)), strips the CR that a Windows `jq` adds and accepts its own CR LF line endings; `.gitattributes` keeps every `.sh` file at LF. Without `jq` it emits
 no header and the session signs in instead. The same script sends the session's model as a second
 header (see *The model header*). An agent working a run unattended has one credential,
 the one its controller issues it, and never sees a sign-in prompt.
@@ -205,6 +205,8 @@ Every variable the plugin reads, and where:
 - `CLAUDE_CONFIG_DIR`: where Claude Code keeps `settings.json`. The plugin's
   `bin/headers.sh` reads the pinned token and the model setting from
   `$CLAUDE_CONFIG_DIR/settings.json`, and from `~/.claude/settings.json` when it is unset.
+  On Windows, Claude Code may not pass `CLAUDE_CONFIG_DIR` to the script, so someone with both
+  a custom Claude folder and a pinned token may have to sign in instead.
 - `CLAUDE_PLUGIN_ROOT`: set by Claude Code to the installed plugin's directory; the plugin's
   `.mcp.json` uses it to locate `bin/headers.sh`.
 
@@ -439,6 +441,7 @@ A session started afterwards works with no reinstall; a controller checks again 
 
 ## Release notes
 
+- `alynki` 0.36.5: `.mcp.json` runs the header script with no argument, naming no variable but `${CLAUDE_PLUGIN_ROOT}`; the script reads `CLAUDE_CONFIG_DIR`, else `~/.claude`. Limit: on Windows, Claude Code may not pass `CLAUDE_CONFIG_DIR` to the script, so someone with both a custom Claude folder and a pinned token may have to sign in instead. The plugin's manifest names its documentation, support and terms pages. No tool or prompt added; the counts are those of 0.36.3.
 - `alynki` 0.36.4: the Microsoft 365 Copilot tool files offer the `owner` role in `grant_principal` and `invite_principal`, regenerated from the live server with `copilot/gen-tools.sh`, which also picked up the server's current descriptions of `create_principal_agent` and `save_context`. `copilot/gen-tools.sh --check <token-file>` compares the committed files with the live server, writes nothing, and fails naming each tool that differs. The Microsoft 365 Copilot package is 1.0.14. No tool or prompt added; the counts are those of 0.36.3.
 - `alynki` 0.36.3: an agent holds seven tools, not eight: `save_context` is no longer served to a pinned credential, so only a person's session writes context (the diagram and the Pinned paragraph above say seven). A person's session is unchanged: 45 tools and 44 prompts, 38 allowed tools in `tools.txt` (which serves people's sessions in every client, so it still lists `save_context`), the seven in `ask-tools.txt`, and the Microsoft 365 Copilot tool files, which are a person's own sign-in. No tool or prompt added.
 - `alynki` 0.36.2: one Requirements section with a table by client in both READMEs (Claude Code, the Antigravity set-up and the Cursor set-up and hook need `jq`; the others nothing extra); the inline mentions of `jq` point to it. No change to a script. No tool or prompt added.
