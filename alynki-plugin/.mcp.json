@@ -2,7 +2,7 @@
   "alynki": {
     "type": "http",
     "url": "https://mcp.alynki.com/mcp",
-    "headersHelper": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/headers.sh\" \"${CLAUDE_CONFIG_DIR:-}\"",
+    "headersHelper": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/headers.sh\"",
     "alwaysLoad": true
   }
 }

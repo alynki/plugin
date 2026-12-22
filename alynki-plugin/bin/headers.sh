@@ -25,9 +25,11 @@
 # value from a config file in the script").
 #
 # Windows (alynki/alynki#4686): .mcp.json runs this through `sh` (Git for Windows' sh; Claude Code cannot run a
-# script by its bare path there) and passes Claude Code's settings folder as the first argument, because on
-# Windows Claude Code may not export CLAUDE_CONFIG_DIR to the helper. The argument wins when it is not empty;
-# then CLAUDE_CONFIG_DIR; then ~/.claude. A Windows `jq` ends its lines with CR LF, so every value read and the
+# script by its bare path there) and passes no argument: Claude's directory refuses any variable but
+# ${CLAUDE_PLUGIN_ROOT} in that command (alynki/alynki#4875). The settings folder is CLAUDE_CONFIG_DIR, else
+# ~/.claude; a first argument, when given and not empty, wins over both. Limit: on Windows Claude Code may not
+# export CLAUDE_CONFIG_DIR to the helper, so a person with both a custom Claude folder and a pinned token may
+# have to sign in instead. A Windows `jq` ends its lines with CR LF, so every value read and the
 # output are stripped of CR. A checkout with CR LF line endings is tolerated: the next line re-runs the script
 # with the CRs removed (.gitattributes keeps it at LF, so this is the second line of defence).
 grep -q "$(printf '\r')" "$0" 2>/dev/null && exec sh -c 'tr -d "\r" <"$0" | sh -s -- "$@"' "$0" "$@" ;
